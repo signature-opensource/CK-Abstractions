@@ -26,13 +26,16 @@ public sealed class CompiledConfiguration
     /// Initializes a new compiled configuration.
     /// </summary>
     /// <param name="values">The burnt values by their path (case insensitive, unique).</param>
-    /// <param name="locks">The valid patterns (see <see cref="ConfigurationPathPattern.TryParse"/>) of the locked paths.</param>
+    /// <param name="locks">
+    /// The locks: the valid patterns (see <see cref="ConfigurationPathPattern.TryParse"/>) of the locked paths and the
+    /// exact paths of the projected values (that can contain an index).
+    /// </param>
     public CompiledConfiguration( IEnumerable<KeyValuePair<string, string?>> values, IEnumerable<string> locks )
     {
         ArgumentNullException.ThrowIfNull( values );
         ArgumentNullException.ThrowIfNull( locks );
         _values = new Dictionary<string, string?>( values, StringComparer.OrdinalIgnoreCase );
-        _locks = locks.Select( l => ConfigurationPathPattern.TryParse( l, out var p, out var error )
+        _locks = locks.Select( l => ConfigurationPathPattern.TryParseBurnt( l, out var p, out var error )
                                         ? p
                                         : throw new ArgumentException( $"Invalid lock: {error}.", nameof( locks ) ) )
                       .ToArray();
@@ -45,8 +48,8 @@ public sealed class CompiledConfiguration
     public IReadOnlyDictionary<string, string?> Values => _values;
 
     /// <summary>
-    /// Gets the patterns of the paths of the host's configuration that the build locks. A value they cover that is not
-    /// one of the <see cref="Values"/> is ignored.
+    /// Gets the patterns of the paths of the host's configuration that the build locks (an exact path of a projected value
+    /// can contain an index). A value they cover that is not one of the <see cref="Values"/> is ignored.
     /// </summary>
     public IReadOnlyList<ConfigurationPathPattern> Locks => _locks;
 

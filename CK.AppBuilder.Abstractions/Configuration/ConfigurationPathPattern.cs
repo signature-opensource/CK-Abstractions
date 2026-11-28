@@ -10,8 +10,10 @@ namespace CK.Core;
 /// <c>[*]</c> matches an integer segment (an array's item). The matching is case insensitive.
 /// <para>
 /// A pattern covers a path when it matches its first segments: <c>Endpoints:Http</c> covers
-/// <c>Endpoints:Http:Url</c> (a pattern names a value or a section as a whole). An index (<c>Parties:0</c>) is refused:
-/// an index is not an identity (an item inserted before shifts it).
+/// <c>Endpoints:Http:Url</c> (a pattern names a value or a section as a whole). An index (<c>Parties:0</c>) is refused
+/// in a written pattern: an index is not an identity (an item inserted before shifts it). The locks burnt by the build
+/// (<see cref="CompiledConfiguration.Locks"/>) can contain one: the exact path of a projected value, computed by the
+/// build, whose index matches literally.
 /// </para>
 /// <para>
 /// The builder checks the patterns of the configuration with it, and the run time checks a value against the
@@ -46,6 +48,16 @@ public sealed class ConfigurationPathPattern
     /// <param name="error">The error on failure.</param>
     /// <returns>True on success.</returns>
     public static bool TryParse( string? text, [NotNullWhen( true )] out ConfigurationPathPattern? pattern, [NotNullWhen( false )] out string? error )
+        => TryParse( text, allowIndex: false, out pattern, out error );
+
+    /// <summary>
+    /// Tries to parse a lock burnt by the build: a pattern or the exact path of a projected value (its index segments
+    /// match literally).
+    /// </summary>
+    internal static bool TryParseBurnt( string? text, [NotNullWhen( true )] out ConfigurationPathPattern? pattern, [NotNullWhen( false )] out string? error )
+        => TryParse( text, allowIndex: true, out pattern, out error );
+
+    static bool TryParse( string? text, bool allowIndex, [NotNullWhen( true )] out ConfigurationPathPattern? pattern, [NotNullWhen( false )] out string? error )
     {
         pattern = null;
         if( string.IsNullOrWhiteSpace( text ) )
@@ -61,7 +73,7 @@ public sealed class ConfigurationPathPattern
                 error = $"the pattern '{text}' has an empty segment (or one with spaces)";
                 return false;
             }
-            if( IsIndex( s ) )
+            if( !allowIndex && IsIndex( s ) )
             {
                 error = $"the pattern '{text}' has an index ('{s}'): an index is not an identity, use '[*]' for every item";
                 return false;
