@@ -1,8 +1,9 @@
 # CK.AppBuilder.Abstractions
 
 The declarations of the CKomposable configuration, in one package: reading it is enough to know what can be configured
-in a CKomposable solution and how. Like CK.Abstractions, it holds no logic: the App builder (CK.AppBuilder), the engines
-and the tools (the configurator) give these declarations their meaning.
+in a CKomposable solution and how. Like CK.Abstractions, it holds almost no logic: the App builder (CK.AppBuilder), the
+engines and the tools (the configurator) give these declarations their meaning. The run time reads the generated code of
+an App through [`ICKomposableMap`](ICKomposableMap.cs) (see [The generated map](#the-generated-map)).
 
 ## The four levels
 
@@ -99,3 +100,20 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurationSecret]` | Values of the section of a configurable type that are secrets: their configuration is a handle (`ConfigurationSecret`). |
 | `[ConfigurationPerDeployment]` | Values of the section of a configurable type (or, on an assembly, of the parties of a kind) that each deployment writes itself. |
 | `[assembly: CentralConfigurationKey]` | A root key of the central configuration that an engine reads. |
+
+## The generated map
+
+[`ICKomposableMap`](ICKomposableMap.cs) is the entry point of the generated code of an App: the engine implements it, and
+the host loads it before anything else (before its configuration and its DI container). It exposes the
+[`CompiledConfiguration`](Configuration/CompiledConfiguration.cs) of the App:
+
+| Member | |
+|---|---|
+| `CompiledConfiguration.Values` | The values burnt by the build, by their path in the host's configuration (case insensitive): the values that a `"$LOCK"` (or a package's restriction) restricts to `Compile`. A null value burns an absent value. |
+| `CompiledConfiguration.Locks` | The [`ConfigurationPathPattern`](Configuration/ConfigurationPathPattern.cs)s of the paths that the build locks. |
+| `CompiledConfiguration.IsLocked( path )` | Whether one of the `Locks` covers a path. |
+
+A `ConfigurationPathPattern` is a pattern of a `"$LOCK"`: the `:` separated segments of a configuration path, where a
+whole `*` segment matches a member and a whole `[*]` segment matches an array item (an index is refused: it is not an
+identity). It covers the paths whose first segments it matches. The builder parses the `"$LOCK"`s with it, the run time
+checks the configured values with it.
