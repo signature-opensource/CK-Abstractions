@@ -129,6 +129,17 @@ package this one never references.
 `IEngineAttribute` of a type assignable to `T` is required and must appear before this one."* A root
 attribute can be augmented by any number of children.
 
+[`ReaDIAttribute`](Core/EngineAttributes/ReaDIAttribute.cs) (`[ReaDI]`) says, on a type, that its members
+matter to the engine. It has two uses:
+
+- On a type of a package, it is the default
+  [`IReaDITypeAttribute`](Core/EngineAttributes/IReaDITypeAttribute.cs): the members of the type can be
+  decorated by an `EngineAttribute`. Any attribute can implement this empty interface, so an attribute that
+  already decorates the type is enough.
+- On the engine side, it decorates the class of a handler (typically the implementation of an
+  `EngineAttribute`) and its public methods that are actions, called by the engine when what their
+  parameters require is available.
+
 ## Requires.
 
 - `CK.ResourceSpace.Abstractions` (project reference), so the resource-space markers come along with
