@@ -5,24 +5,30 @@ in a CKomposable solution and how. Like CK.Abstractions, it holds almost no logi
 engines and the tools (the configurator) give these declarations their meaning. The run time reads the generated code of
 an App through [`ICKomposableMap`](ICKomposableMap.cs) (see [The generated map](#the-generated-map)).
 
-## The four levels
+## The three levels
 
-A configuration applies at four levels. Each level has its configurable types (a package decorated by the attribute of
+A configuration applies at three levels. Each level has its configurable types (a package decorated by the attribute of
 its level), their options (packages configured in the section of their owner) and an owner kind (what the options of the
 level attach to):
 
 | Level | Configurable type | Option attribute | Owner kind | Built by |
 |---|---|---|---|---|
 | AppContext aspects | [`[AppContextAspect]`](AppAspects/AppContextAspectAttribute.cs) | [`[AppContextAspectOption]`](AppAspects/AppContextAspectOptionAttribute.cs) | [`IAppContextAspect`](AppAspects/IAppContextAspect.cs) | the Builder, once for all the Apps of its AppContext |
-| App aspects | [`[AppAspect]`](AppAspects/AppAspectAttribute.cs) | [`[AppAspectOption]`](AppAspects/AppAspectOptionAttribute.cs) | [`IAppAspect`](AppAspects/IAppAspect.cs) | the Builder, once per App |
 | Party features | [`[PartyFeature]`](Party/PartyFeatureAttribute.cs) | [`[PartyFeatureOption]`](Party/PartyFeatureOptionAttribute.cs) | [`IApplicationIdentityFeatureDriver`](Party/IApplicationIdentityFeatureDriver.cs) | the AppIdentity engine, per party |
 | Client features | [`[PartyClientFeature]`](PartyClient/PartyClientFeatureAttribute.cs) | [`[PartyClientFeatureOption]`](PartyClient/PartyClientFeatureOptionAttribute.cs) | [`IPartyClientFeature`](PartyClient/IPartyClientFeature.cs) | the AppIdentity engine, per client of a party |
 
-The owner kinds of the two aspect levels are markers: what an aspect does (its `Apply`) is engine side, in
-`IAppAspectApply` and `IAppContextAspectApply` (CK.Engine.Configuration), because it works on the App builder model. The
-party features and the client features are both party components ([`IPartyComponent`](Party/IPartyComponent.cs)): their
-options are [`IPartyComponentOption<TOwner>`](Party/IPartyComponentOption.cs). A client also states facts about itself
-with [`[PartyClientFact]`](PartyClient/PartyClientFactAttribute.cs) (a key and an optional value).
+The owner kind of the AppContext aspects is a marker: what an aspect does (its `Apply`) is engine side, in
+`IAppContextAspectApply` (CK.Engine.Configuration), because it works on the App builder model. The party features and
+the client features are both party components ([`IPartyComponent`](Party/IPartyComponent.cs)): their options are
+[`IPartyComponentOption<TOwner>`](Party/IPartyComponentOption.cs). A client also states facts about itself with
+[`[PartyClientFact]`](PartyClient/PartyClientFactAttribute.cs) (a key and an optional value).
+
+An App also configures its **singletons**: a type that carries
+[`[ConfigurationSection( "Name" )]`](Configuration/ConfigurationSectionAttribute.cs) is configured by the
+`"Singletons": { "Name": … }` of the App, projected to the root key `"Name"` of its host's configuration. A singleton
+has no activation and no options: it applies in every App whose type set holds it, with its defaults without a section.
+Its engine side, if any, is the implementation of an engine attribute that it carries: its actions read its
+configuration (the Compile view of its model) from the engine run.
 
 ## Configurable types
 
@@ -64,8 +70,8 @@ one rule (an implementation must not override `IsOptional`).
 
 ### The options
 
-The four levels of the configuration (the AppContext aspects, the App aspects, the party features and the client
-features) have options: an [`IConfigurableOption<TOwner>`](Configuration/IConfigurableOption.cs) is a package
+The three levels of the configuration (the AppContext aspects, the party features and the client features) have
+options: an [`IConfigurableOption<TOwner>`](Configuration/IConfigurableOption.cs) is a package
 configured in the section of its owner, by its name, that applies to `TOwner` and to the owners derived from it. Its
 attribute is an [`IConfigurableOptionAttribute`](Configuration/IConfigurableOptionAttribute.cs): a configurable
 type attribute (its name is its key in the section of its owner, its activation makes it opt-in or opt-out) whose
@@ -97,7 +103,7 @@ They describe the configuration of a configurable type, for the builder and the 
 
 | Attribute | Declares |
 |---|---|
-| `[ConfigurationSection]` | The section of an App singleton (a root key of the App): its `[Compile]`, `[Init]` and `[Run]` properties are its values. |
+| `[ConfigurationSection]` | The section of an App singleton (a key of the `"Singletons"` of the App): its model, its `[Compile]`, `[Init]` and `[Run]` properties, or the singleton itself when it is a `[ConfigurationModel]`. |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property (a `ConfigurationLevelAttribute`): when a model's value can be set, the highest level that the code of a section's property supports. A `"$LOCK"` lowers it. |
 | `[ConfigurationLock]` | A restriction: a value of the section of a configurable type, locked at a level (with an optional value) in every party of a kind. |
 | `[ConfigurationSecret]` | Values of the section of a configurable type that are secrets: their configuration is a handle (`ConfigurationSecret`). |
