@@ -63,6 +63,10 @@ The [Poco attributes](Core/Poco/Attributes) work at two levels. `[PrimaryPoco]`,
 `[NotSerializable]` restrict what may be done with a **type** - an IPoco interface, but also a record
 struct or an enum. And `[NullInvalid]` and `[EmptyInvalid]` constrain a **property**'s value.
 
+`[RegisterPocoType( typeof( T ) )]` is an engine attribute (see "Reaching the engine side" below): it registers a
+type that no IPoco reaches (a collection, a record...) in the Poco type system of the Apps that contain the decorated
+type. It can be specialized: the specialization keeps its engine implementation.
+
 `[SealedPoco]` and `[VirtualPoco]` are declared but not yet supported.
 
 ## Automatic DI
