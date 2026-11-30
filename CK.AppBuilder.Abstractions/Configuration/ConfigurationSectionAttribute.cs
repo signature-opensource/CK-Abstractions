@@ -4,8 +4,8 @@ namespace CK.Core;
 
 /// <summary>
 /// Declares the section of the configuration of an App singleton (a root key of the App in "ckonf.json", of its host's
-/// configuration): its properties decorated with <see cref="ConfigurationLevelAttribute"/> are configuration values of
-/// this section (<c>"CrisExecutionHost": { "ParallelRunnerCount": 4 }</c>).
+/// configuration): its properties decorated with <see cref="CompileAttribute"/>, <see cref="InitAttribute"/> or
+/// <see cref="RunAttribute"/> are configuration values of this section (<c>"CrisExecutionHost": { "ParallelRunnerCount": 4 }</c>).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
 public sealed class ConfigurationSectionAttribute : Attribute

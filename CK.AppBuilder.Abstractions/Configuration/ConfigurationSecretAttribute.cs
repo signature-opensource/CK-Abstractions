@@ -13,7 +13,7 @@ namespace CK.Core;
 /// <c>[ConfigurationSecret( "Party:Oidc:*:ClientSecret" )]</c>.
 /// </para>
 /// <para>
-/// On a property of a configuration model (see <see cref="ConfigurationAttribute{TModel}"/>), it has no path: the property
+/// On a property of a configuration model (see <see cref="ConfigurationModelAttribute"/>), it has no path: the property
 /// is a secret, its path is derived from the model.
 /// </para>
 /// </summary>

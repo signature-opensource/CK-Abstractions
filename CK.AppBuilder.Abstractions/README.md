@@ -74,14 +74,17 @@ requires. Each level specializes both, and its engine orders, selects and create
 
 ### The configuration models
 
-A configurable type declares the model of its section with [`[Configuration<TModel>]`](Configuration/ConfigurationAttribute.cs):
-a `partial` class whose properties are the keys of the section. Its owner receives the model, read and validated, instead
-of reading its configuration, and the tools (the App builder, the configurator) know the section from the model's
-description: both are generated at compile time by CK.ConfigurationModel. A property is a nested model (a list, a
-dictionary of named models), a foreign options type whose properties are its shape, or an opaque `IConfiguration`
-described by the JSON Schema that [`[ConfigurationSchema]`](Configuration/ConfigurationSchemaAttribute.cs) names.
-`[ConfigurationLevel]`, `[ConfigurationSecret]` and `[ConfigurationPerDeployment]` decorate the properties of a model
-(without a path: it is derived from the model).
+A configurable type has one configuration, **designated by its constructor**: the parameter of its public constructor
+whose type is a [`[ConfigurationModel]`](ConfigurationModel/ConfigurationModelAttribute.cs) class (at most one) is
+its model, a `partial` class whose properties are the keys of the section. The generated code gives the owner its model,
+read and validated, instead of letting it read its configuration, and the tools (the App builder, the configurator) know
+the section from the model's description: both are generated at compile time by CK.ConfigurationModel. A property is a
+nested model (a list, a dictionary of named models), a foreign options type whose properties are its shape, or an opaque
+`IConfiguration` described by the JSON Schema that [`[ConfigurationSchema]`](Configuration/ConfigurationSchemaAttribute.cs)
+names. [`[Compile]`, `[Init]` and `[Run]`](Configuration/ConfigurationLevelAttribute.cs) (the level, `Init` by
+default), `[ConfigurationSecret]` and `[ConfigurationPerDeployment]` decorate the properties of a model (without a path:
+it is derived from the model). The build sees the `Compile` values only (the others at their defaults), and the run
+time gets them from the generated code.
 
 A model may validate what its types can't say by implementing [`IConfigurationModel`](ConfigurationModel/IConfigurationModel.cs):
 its `Validate` receives an [`IConfigurationValidationContext`](ConfigurationModel/IConfigurationValidationContext.cs) (the
@@ -94,12 +97,13 @@ They describe the configuration of a configurable type, for the builder and the 
 
 | Attribute | Declares |
 |---|---|
-| `[ConfigurationSection]` | The section of an App singleton (a root key of the App): its `[ConfigurationLevel]` properties are its values. |
-| `[ConfigurationLevel]` | The capability of a property of a section: the highest `ConfigurationLevel` (Compile, Init, Run) that its code supports. |
+| `[ConfigurationSection]` | The section of an App singleton (a root key of the App): its `[Compile]`, `[Init]` and `[Run]` properties are its values. |
+| `[Compile]`, `[Init]`, `[Run]` | The level of a property (a `ConfigurationLevelAttribute`): when a model's value can be set, the highest level that the code of a section's property supports. A `"$LOCK"` lowers it. |
 | `[ConfigurationLock]` | A restriction: a value of the section of a configurable type, locked at a level (with an optional value) in every party of a kind. |
 | `[ConfigurationSecret]` | Values of the section of a configurable type that are secrets: their configuration is a handle (`ConfigurationSecret`). |
 | `[ConfigurationPerDeployment]` | Values of the section of a configurable type (or, on an assembly, of the parties of a kind) that each deployment writes itself. |
 | `[assembly: CentralConfigurationKey]` | A root key of the central configuration that an engine reads. |
+| `[assembly: ConfigurationAnchor]` | A section of the host's configuration (a root key of an App) that the code of the assembly reads: free JSON, described by a JSON Schema (`SchemaUri`), or by a model (`ConfigurationAnchor<TModel>`). |
 
 ## The generated map
 

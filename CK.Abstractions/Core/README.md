@@ -48,4 +48,8 @@ type because it implements an abstraction.
 [[AlsoRegisterType&lt;T&gt;](AlsoRegisterTypeAttributes.cs)] enables any selected type to indicate that one or
 more other types must also be considered. It exists with 1 to 8 generic parameters
 (`[AlsoRegisterType<T1, T2, ..., T8>]`), can decorate a class, an interface, a struct or an enum and can
-be applied multiple times.
+be applied multiple times. An excluded target is an error.
+
+[[OptionalAlsoRegisterType&lt;T&gt;](OptionalAlsoRegisterTypeAttributes.cs)] is its optional form: "if I'm in, this
+type must also be in, but if it's not here I can live with that". It has the same forms; an excluded target is simply
+not added, and the target keeps its own optionality (an optional package stays optional until something requires it).
