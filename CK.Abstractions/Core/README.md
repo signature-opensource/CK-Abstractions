@@ -26,6 +26,11 @@ definition propagates its exclusion to its closed generic types (that is also an
 Exclusion is rather exceptional and used in advanced scenario: types are excluded explicitly, bottom up
 in the hierarchy.
 
+## ExternalNameAttribute
+[[ExternalName](ExternalNameAttribute.cs)] gives an interface, a class or an enum its name (and its previous names)
+outside of .NET, instead of its C# name with its namespace: the Poco type system uses it for the names of the IPoco
+(on their primary interface only), the records and the enums.
+
 ## Mappings: ISingleMappingAttribute, IMultipleMappingAttribute and INotMappedAttribute
 These [Mapping](Mapping) contracts describe how abstractions (interfaces and abstract classes) are mapped to their
 implementations, for any engine that handles mappings:
