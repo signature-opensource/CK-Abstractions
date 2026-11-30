@@ -13,9 +13,14 @@ namespace CK.Core;
 /// "ClientSecret": { "$SECRET": "Duende:ClientSecret" }
 /// </code>
 /// In the flattened configuration, a handle is the key <c>"&lt;path&gt;:$SECRET"</c> whose value is the name: the
-/// projections and the values burnt by the build carry it like any other value. Its value is the configuration key
-/// <c>"Secrets:&lt;Name&gt;"</c>, read from any source of the host (environment variables, a vault...); in development,
-/// the <see cref="DevFileName"/> file of the solution's "#Dev" folder holds them.
+/// projections carry it like any other value. Its value is the configuration key <c>"Secrets:&lt;Name&gt;"</c>, read from
+/// any source of the host (environment variables, a vault, a folder of secrets: <see cref="TryReadDirectory"/>); in
+/// development, the <see cref="DevFileName"/> file of the solution's "#Dev" folder holds them.
+/// <para>
+/// A secret of the Compile level (a <c>[Compile]</c> property, a <c>"$LOCK"</c> to Compile) is resolved by the build and
+/// its value is burnt in the binary: whoever has the binary has the secret, and changing it needs a build. The build of
+/// a deployment reads it from the folder of secrets named by the "CK_SECRETS_DIRECTORY" environment variable.
+/// </para>
 /// <para>
 /// A name is a configuration path: segments separated by ':' made of letters, digits, '_' and '-' (an environment variable
 /// can name it: "Secrets__Duende__ClientSecret").
@@ -169,6 +174,60 @@ public static class ConfigurationSecret
                 }
             }
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Reads a folder of secrets (a mounted secret volume, the credentials of a systemd unit): each file is a secret named
+    /// after it, "__" separating the segments of the name (as in an environment variable: "Enlist__Worker2" is the secret
+    /// "Enlist:Worker2"), its value is its content without one final line break. The files whose name starts with a '.'
+    /// are ignored (the "..data" of a Kubernetes volume), so are the sub folders. A missing folder, an invalid name, an
+    /// empty value are errors.
+    /// </summary>
+    /// <param name="folderPath">The path of the folder.</param>
+    /// <param name="secrets">The secrets by name (case insensitive).</param>
+    /// <param name="error">The error when the folder is invalid.</param>
+    /// <returns>True on success, false when the folder is missing or invalid.</returns>
+    public static bool TryReadDirectory( string folderPath, out IReadOnlyDictionary<string, string> secrets, [NotNullWhen( false )] out string? error )
+    {
+        var result = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
+        secrets = result;
+        error = null;
+        if( !Directory.Exists( folderPath ) )
+        {
+            error = $"The folder of secrets '{folderPath}' doesn't exist.";
+            return false;
+        }
+        try
+        {
+            var files = Directory.GetFiles( folderPath );
+            Array.Sort( files, StringComparer.Ordinal );
+            foreach( var file in files )
+            {
+                var fileName = Path.GetFileName( file );
+                if( fileName.StartsWith( '.' ) ) continue;
+                var name = fileName.Replace( "__", ":" );
+                if( !IsValidName( name ) )
+                {
+                    error = $"Invalid secret file '{fileName}' in '{folderPath}': its name is the name of the secret, segments separated by \"__\" made of letters, digits, '_' and '-'.";
+                    return false;
+                }
+                var value = File.ReadAllText( file );
+                if( value.EndsWith( "\r\n", StringComparison.Ordinal ) ) value = value[..^2];
+                else if( value.EndsWith( '\n' ) ) value = value[..^1];
+                if( value.Length == 0 )
+                {
+                    error = $"The secret file '{fileName}' in '{folderPath}' is empty.";
+                    return false;
+                }
+                result[name] = value;
+            }
+            return true;
+        }
+        catch( Exception ex ) when( ex is IOException or UnauthorizedAccessException )
+        {
+            error = $"Unable to read the folder of secrets '{folderPath}': {ex.Message}";
+            return false;
         }
     }
 }
