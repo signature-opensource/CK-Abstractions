@@ -67,22 +67,24 @@ requires. Each level specializes both, and its engine orders, selects and create
 
 ## The configuration models
 
-A configurable type has one configuration, **designated by its constructor**: the parameter of its public constructor
-whose type is a [`[ConfigurationModel]`](../ConfigurationModel/ConfigurationModelAttribute.cs) class (at most one) is
-its model, a `partial` class whose properties are the keys of the section. The generated code gives the owner its model,
-read and validated, instead of letting it read its configuration, and the tools (the App builder, the configurator) know
-the section from the model's description: both are generated at compile time by CK.ConfigurationModel. A property is a
-nested model (a list, a dictionary of named models), a foreign options type whose properties are its shape, or an opaque
-`IConfiguration` described by the JSON Schema that [`[ConfigurationSchema]`](ConfigurationSchemaAttribute.cs)
-names. [`[Compile]`, `[Init]` and `[Run]`](ConfigurationLevelAttribute.cs) (the level, `Init` by
-default), `[ConfigurationSecret]` and `[ConfigurationPerDeployment]` decorate the properties of a model (without a path:
-it is derived from the model). The build sees the `Compile` values only (the others at their defaults), and the run
-time gets them from the generated code.
+A **configuration model** is a concrete class that implements [`IConfigurationModel`](../ConfigurationModel/IConfigurationModel.cs):
+its public settable properties, declared or inherited, are the keys of its section. A configurable type has one
+configuration: the type itself when it is a model, otherwise the parameter of its public constructor whose type is a
+model (at most one), otherwise its own decorated properties. A real object (`IRealObject`) is configurable only as its
+own model. The generated code gives the owner its model, read and validated, instead of letting it read its
+configuration, and the tools (the App builder, the configurator) know the section from the model's description:
+CK.ConfigurationModel finds the configuration of a type (`ConfigurationOwner.TryGet`), builds the description by
+reflection for the tools and generates it in the code of the engines for the run time. A property is a basic value, a
+nested model (a list, a dictionary of named models), or an opaque `IConfiguration` described by the JSON Schema that
+[`[ConfigurationSchema]`](ConfigurationSchemaAttribute.cs) names. [`[Compile]`, `[Init]` and `[Run]`](ConfigurationLevelAttribute.cs)
+(the level, `Init` by default), `[ConfigurationSecret]` and `[ConfigurationPerDeployment]` decorate the properties of a
+model (without a path: it is derived from the model). The build sees the `Compile` values only (the others at their
+defaults), and the run time gets them from the generated code.
 
-A model may validate what its types can't say by implementing [`IConfigurationModel`](../ConfigurationModel/IConfigurationModel.cs):
-its `Validate` receives an [`IConfigurationValidationContext`](../ConfigurationModel/IConfigurationValidationContext.cs) (the
-`Path` of its section, `Error` and `Warn`, messages in the invariant culture). [`[ConfigurationModel]`](../ConfigurationModel/ConfigurationModelAttribute.cs)
-marks the model class itself; CK.ConfigurationModel reads, describes and validates the models.
+A model may validate what its types can't say: `IConfigurationModel.Validate` does nothing by default, an implementation
+receives an [`IConfigurationValidationContext`](../ConfigurationModel/IConfigurationValidationContext.cs) (the `Path` of
+its section, `Error` and `Warn`, messages in the invariant culture). A model that can be specialized declares `Validate`
+as `public virtual`, and an override calls the base one. CK.ConfigurationModel reads, describes and validates the models.
 
 ## The configuration attributes
 
@@ -90,7 +92,7 @@ They describe the configuration of a configurable type, for the builder and the 
 
 | Attribute | Declares |
 |---|---|
-| `[ConfigurationSection]` | The section of an App singleton (a key of the `"Singletons"` of the App): its model, its `[Compile]`, `[Init]` and `[Run]` properties, or the singleton itself when it is a `[ConfigurationModel]`. |
+| `[ConfigurationSection]` | The section of an App singleton (a key of the `"Singletons"` of the App): its model, its `[Compile]`, `[Init]` and `[Run]` properties, or the singleton itself when it is a configuration model (`IConfigurationModel`). |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property (a `ConfigurationLevelAttribute`): when a model's value can be set, the highest level that the code of a section's property supports. A `"$LOCK"` lowers it. |
 | `[ConfigurationLock]` | A restriction: a value of the section of a configurable type, locked at a level (with an optional value) in every party of a kind. |
 | `[ConfigurationSecret]` | Values of the section of a configurable type that are secrets: their configuration is a handle (`ConfigurationSecret`). |

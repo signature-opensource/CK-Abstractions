@@ -4,7 +4,7 @@ namespace CK.Core;
 
 /// <summary>
 /// Names the JSON Schema that describes an opaque property of a configuration model (see
-/// <see cref="ConfigurationModelAttribute"/>): a property typed <c>IConfiguration</c> whose shape is not the properties
+/// <see cref="IConfigurationModel"/>): a property typed <c>IConfiguration</c> whose shape is not the properties
 /// of a type, read by its consumer (Kestrel's section, for instance:
 /// <c>[ConfigurationSchema( "https://json.schemastore.org/appsettings.json#/definitions/kestrel" )]</c>). The description
 /// of the model refers to it: the tools use it to complete and check the section, the run time doesn't.

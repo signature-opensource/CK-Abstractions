@@ -20,7 +20,7 @@ namespace CK.Core;
 /// the assemblies of its contributors.
 /// </para>
 /// <para>
-/// On a property of a configuration model (see <see cref="ConfigurationModelAttribute"/>), it has no path: the property
+/// On a property of a configuration model (see <see cref="IConfigurationModel"/>), it has no path: the property
 /// is written by each deployment, its path is derived from the model.
 /// </para>
 /// </summary>

@@ -3,7 +3,7 @@ using System;
 namespace CK.Core;
 
 /// <summary>
-/// Declares that a property of a configuration model (see <see cref="ConfigurationModelAttribute"/>) is read on the
+/// Declares that a property of a configuration model (see <see cref="IConfigurationModel"/>) is read on the
 /// owner's own section only, never from the levels above it: a party's setting that must be configured on each party
 /// (a security setting: its trust anchors, its keys...). A value in a <c>"Defaults"</c> above the party is an error, not
 /// silently ignored.

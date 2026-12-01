@@ -8,7 +8,7 @@ namespace CK.Setup;
 /// builder contributors run. It is the owner kind of the <see cref="AppContextAspectOptionAttribute"/> options.
 /// <para>
 /// A concrete aspect has one public constructor whose optional parameters are its section (its configuration model, a
-/// parameter whose type is a <see cref="ConfigurationModelAttribute"/> class, or a plain
+/// parameter whose type is a configuration model (an <see cref="IConfigurationModel"/>), or a plain
 /// <c>Microsoft.Extensions.Configuration.IConfiguration</c>, null when the aspect is present without section: its
 /// activation, or <c>true</c>) and its options (an <c>IReadOnlyList&lt;IAppContextAspectOption&lt;TAspect&gt;&gt;</c>, see
 /// <see cref="IAppContextAspectOption{TAspect}"/>: the enabled options in their order). The constructor reads its data

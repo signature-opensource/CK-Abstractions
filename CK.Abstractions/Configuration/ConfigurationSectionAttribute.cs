@@ -9,7 +9,7 @@ namespace CK.Core;
 /// "appsettings.json"). A singleton has no activation: it applies in every App whose type set holds it, with its defaults
 /// without a section. Its configuration is its constructor's configuration model, its properties decorated with
 /// <see cref="CompileAttribute"/>, <see cref="InitAttribute"/> or <see cref="RunAttribute"/>, or the singleton itself
-/// when it is a <see cref="ConfigurationModelAttribute"/> class (its own model).
+/// when it is a configuration model (an <see cref="IConfigurationModel"/>: its own model).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
 public sealed class ConfigurationSectionAttribute : Attribute

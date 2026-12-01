@@ -38,7 +38,7 @@ public class ConfigurationAnchorAttribute : Attribute
 }
 
 /// <summary>
-/// Declares a section of the host's configuration described by a configuration model (see <see cref="ConfigurationModelAttribute"/>):
+/// Declares a section of the host's configuration described by a configuration model (see <see cref="IConfigurationModel"/>):
 /// the model must be the one that the code of this assembly reads the section with, never a second description of it.
 /// See <see cref="ConfigurationAnchorAttribute"/>.
 /// </summary>

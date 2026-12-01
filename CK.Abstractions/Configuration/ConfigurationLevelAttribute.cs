@@ -6,7 +6,7 @@ namespace CK.Core;
 /// The level of a configuration property: <see cref="CompileAttribute"/>, <see cref="InitAttribute"/> (the default,
 /// written for clarity only) or <see cref="RunAttribute"/>. The readers of the level read this base class.
 /// <list type="bullet">
-///   <item>On a property of a configuration model (see <see cref="ConfigurationModelAttribute"/>): when its value can be
+///   <item>On a property of a configuration model (see <see cref="IConfigurationModel"/>): when its value can be
 ///   set. A <c>"$LOCK"</c> lowers it (an Init value locked to Compile becomes a Compile value), never raises it.</item>
 ///   <item>On a property of a configurable type that carries its configuration (see <see cref="ConfigurationSectionAttribute"/>):
 ///   the capability of its code. <see cref="ConfigurationLevel.Run"/> means that its code supports its change while the
