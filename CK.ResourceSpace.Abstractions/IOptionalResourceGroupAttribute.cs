@@ -14,7 +14,7 @@ namespace CK.Core;
 /// </para>
 /// <para>
 /// The configurable type attribute (<c>IConfigurableTypeAttribute</c> of CK.Abstractions, that references this package)
-/// is one: the optionality of a configurable type is its activation.
+/// is one: an opt-in configurable type is optional (its <c>OptOut</c> is false).
 /// </para>
 /// </summary>
 public interface IOptionalResourceGroupAttribute

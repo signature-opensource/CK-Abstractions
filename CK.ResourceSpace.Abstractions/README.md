@@ -92,8 +92,8 @@ is here for attributes defined elsewhere, and its comment states the rules an im
 
 ## Configurable types
 
-A configurable type is a package whose attribute is an `IOptionalResourceGroupAttribute`: its optionality is its
-activation. The configurable types, their options and the configuration attributes are contracts of
+A configurable type is a package whose attribute is an `IOptionalResourceGroupAttribute`: an opt-in configurable type is
+optional, an opt-out one is not. The configurable types, their options and the configuration attributes are contracts of
 [CK.Abstractions](../CK.Abstractions/README.md#configurable-types), which references this package.
 
 ## Topology declared by another attribute

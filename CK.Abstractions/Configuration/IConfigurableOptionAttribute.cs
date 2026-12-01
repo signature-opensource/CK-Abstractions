@@ -7,10 +7,9 @@ namespace CK.Core;
 /// kind of owner. It is also the embedded resource attribute that the ordering of the options requires.
 /// <para>
 /// An option is a configurable type: its <see cref="IConfigurableTypeAttribute.Name"/> is its key in the section of its
-/// owner (unique among the options of an owner), its <see cref="IConfigurableTypeAttribute.Activation"/> says whether it
-/// is enabled when the owner's configuration doesn't say (<see cref="TypeActivation.ByDefault"/> or
-/// <see cref="TypeActivation.Required"/>: an opt-out option) or only when it says (<see cref="TypeActivation.Optional"/>:
-/// an opt-in option).
+/// owner (unique among the options of an owner), its <see cref="IConfigurableTypeAttribute.OptOut"/> says whether it
+/// is enabled when the owner's configuration doesn't say (an opt-out option) or only when it says (an opt-in option,
+/// the default).
 /// </para>
 /// </summary>
 public interface IConfigurableOptionAttribute : IEmbeddedResourceTypeAttribute, IConfigurableTypeAttribute

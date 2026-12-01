@@ -49,18 +49,16 @@ kind of the attribute.
 ## Configurable types
 
 [`IConfigurableTypeAttribute`](IConfigurableTypeAttribute.cs) makes a package a configurable type: the configuration
-names it (its `Name` is the key of its section), configures it and switches it (its `Activation`). **Nothing in this
-package implements it.**
+names it (its `Name` is the key of its section), configures it and switches it (opt-in, or opt-out when its `OptOut`
+is true). **Nothing in this package implements it.**
 
 ```csharp
 public interface IConfigurableTypeAttribute : IOptionalResourceGroupAttribute
 {
     string Name { get; }
-    TypeActivation Activation { get; }
-    bool IOptionalResourceGroupAttribute.IsOptional => Activation == TypeActivation.Optional;
+    bool OptOut => false;
+    bool IOptionalResourceGroupAttribute.IsOptional => !OptOut;
 }
-
-public enum TypeActivation { None = 0, Optional, ByDefault, Required }
 ```
 
 - **The types drive, the names configure.** The members of a set are given by types; the name is an alias of its type
@@ -71,18 +69,22 @@ public enum TypeActivation { None = 0, Optional, ByDefault, Required }
   owner...): the engine of the model that defines the configurable types defines the scopes and checks them.
 - Only a package (a concrete `IResourceGroup`) is a configurable type, with at most one such attribute.
 
-The `Activation` is explicit (`None` is an error) and answers two questions with one declaration:
+A configurable type is **opt-in** by default; an attribute whose types can be opt-out exposes `OptOut` as a named
+argument (`[PartyFeature( "KeyManagement", OptOut = true )]`), an always opt-in kind keeps the default. The boolean
+answers two questions with one declaration:
 
-| Activation | Membership of a set | Run time, no key | `"X": {}` | `"X": true` | `"X": false` |
+| | Membership of a set | Run time, no key | `"X": {}` | `"X": true` | `"X": false` |
 |---|---|---|---|---|---|
-| `Optional` | only when rooted (declared by the set, or required by a member) | off | configures, on | on | warning (redundant) |
-| `ByDefault` | by default | on | configures | warning (redundant) | off |
-| `Required` | by default | on | configures | warning (redundant) | **error** |
+| opt-in (`OptOut` false) | only when rooted (declared by the set, or required by a member) | off | configures, on | on | warning (redundant) |
+| opt-out (`OptOut = true`) | by default | on | configures | warning (redundant) | off |
 
 The membership is the optionality of the package: it lets an assembly offer more than what a party eventually uses,
 and keeps the unused code out. `IConfigurableTypeAttribute` **is** an `IOptionalResourceGroupAttribute` (CK.ResourceSpace.Abstractions) whose
-`IsOptional` is its activation (`Optional`): the engines read the optionality of every package, configurable or not, by
-one rule (an implementation must not override `IsOptional`).
+`IsOptional` is `!OptOut` (an opt-in type is optional): the engines read the optionality of every package, configurable
+or not, by one rule (an implementation must not override `IsOptional`).
+
+The singletons and the configurable real objects are not configurable types: they have no activation (a section, `true`
+or no key: they apply with their defaults; `false` is an error).
 
 ### The options
 
@@ -90,7 +92,7 @@ The levels of the configuration that have configurable types (the party features
 CK.AppBuilder.Abstractions) have options: an [`IConfigurableOption<TOwner>`](IConfigurableOption.cs) is a package
 configured in the section of its owner, by its name, that applies to `TOwner` and to the owners derived from it. Its
 attribute is an [`IConfigurableOptionAttribute`](IConfigurableOptionAttribute.cs): a configurable
-type attribute (its name is its key in the section of its owner, its activation makes it opt-in or opt-out) whose
+type attribute (its name is its key in the section of its owner, opt-in unless its `OptOut` is true) whose
 `OwnerKind` is the kind of owner of its level, and the embedded resource attribute that the ordering of the options
 requires. Each level specializes both, and its engine orders, selects and creates the options of each owner.
 

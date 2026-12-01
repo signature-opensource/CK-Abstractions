@@ -3,7 +3,7 @@ namespace CK.Core;
 /// <summary>
 /// This interface must be implemented by attributes that make a package (a concrete <see cref="IResourceGroup"/>) a
 /// configurable type: the configuration names it (its <see cref="Name"/> is the key of its section), configures it and
-/// switches it (its <see cref="Activation"/>).
+/// switches it (opt-in, or opt-out when <see cref="OptOut"/> is true).
 /// <para>
 /// The <see cref="Name"/> is an alias of the type <b>in the configuration only</b>: it is never a reference to the type
 /// in a relation (Requires, RequiredBy, etc.), nor a type name in an export or an import. The types drive: a name is
@@ -23,10 +23,9 @@ namespace CK.Core;
 ///     It is unique in its scope: the scopes (a party, a client, the section of an owner, etc.) are defined and
 ///     checked by the engine of the model that defines the configurable types.
 ///     </item>
-///     <item>The <see cref="Activation"/> is explicit: <see cref="TypeActivation.None"/> is an error.</item>
 ///     <item>
-///     The optionality of a configurable type is its <see cref="Activation"/>: this attribute is an
-///     <see cref="IOptionalResourceGroupAttribute"/> that is optional when the activation is <see cref="TypeActivation.Optional"/>
+///     The optionality of a configurable type is its <see cref="OptOut"/>: this attribute is an
+///     <see cref="IOptionalResourceGroupAttribute"/> that is optional when the type is opt-in
 ///     (an implementation must not override <see cref="IOptionalResourceGroupAttribute.IsOptional"/>).
 ///     </item>
 /// </list>
@@ -40,14 +39,19 @@ public interface IConfigurableTypeAttribute : IOptionalResourceGroupAttribute
     string Name { get; }
 
     /// <summary>
-    /// Gets the activation of the decorated type: whether it is a member of a set and active by default, and whether
-    /// the configuration can switch it off.
+    /// Gets whether the decorated type is opt-out: a member of a set by default, on unless the configuration says
+    /// <c>"X": false</c> (<c>"X": true</c> is redundant: a warning).
+    /// <para>
+    /// False by default: an opt-in type is a member of a set only when it is rooted (declared by the set or required by
+    /// a member), off unless the configuration says <c>"X": {}</c> or <c>"X": true</c> (<c>"X": false</c> is redundant:
+    /// a warning). Only the attributes whose types can be opt-out expose it (an always opt-in kind keeps this default).
+    /// </para>
     /// </summary>
-    TypeActivation Activation { get; }
+    bool OptOut => false;
 
     /// <summary>
-    /// Gets whether the <see cref="Activation"/> is <see cref="TypeActivation.Optional"/>: the optionality of a
-    /// configurable type is its activation.
+    /// Gets whether the type is opt-in (<see cref="OptOut"/> is false): the optionality of a configurable type is its
+    /// <see cref="OptOut"/>.
     /// </summary>
-    bool IOptionalResourceGroupAttribute.IsOptional => Activation == TypeActivation.Optional;
+    bool IOptionalResourceGroupAttribute.IsOptional => !OptOut;
 }

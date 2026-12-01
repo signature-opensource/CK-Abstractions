@@ -25,22 +25,22 @@ public enum FeatureSide
 }
 
 /// <summary>
-/// Declares the feature of a feature driver (a concrete <c>ApplicationIdentityFeatureDriver</c> of CK.AppIdentity): its name and its
-/// activation. It is not inherited: each driver declares its own feature.
+/// Declares the feature of a feature driver (a concrete <c>ApplicationIdentityFeatureDriver</c> of CK.AppIdentity): its name and
+/// whether it is opt-out. It is not inherited: each driver declares its own feature.
 /// <list type="bullet">
 ///   <item>
-///   <c>[PartyFeature( "HttpEndpoint", TypeActivation.Optional )]</c>: a party has the feature only when it declares it;
-///   <see cref="TypeActivation.ByDefault"/>: a party has it unless it turns it off; <see cref="TypeActivation.Required"/>:
-///   a party always has it.
+///   <c>[PartyFeature( "HttpEndpoint" )]</c>: an opt-in feature, a party has it only when it declares it;
+///   <c>[PartyFeature( "KeyManagement", OptOut = true )]</c>: an opt-out feature, a party has it unless it turns it off
+///   (<c>"KeyManagement": false</c>).
 ///   </item>
 ///   <item>
-///   <c>[PartyFeature( "AuthCenter", TypeActivation.Optional, Side = FeatureSide.Local )]</c> and
-///   <c>[PartyFeature( "AuthCenter", TypeActivation.Optional, Side = FeatureSide.Remote )]</c>: the two drivers of an
+///   <c>[PartyFeature( "AuthCenter", Side = FeatureSide.Local )]</c> and
+///   <c>[PartyFeature( "AuthCenter", Side = FeatureSide.Remote )]</c>: the two drivers of an
 ///   asymmetric feature. The Local side is declared by "AuthCenter", the Remote side by "AuthCenterRemote" (their
-///   configuration names, see <see cref="IConfigurableTypeAttribute.Name"/>); they agree on their activation.
+///   configuration names, see <see cref="IConfigurableTypeAttribute.Name"/>); they agree on <see cref="OptOut"/>.
 ///   </item>
 /// </list>
-/// The engine reads it (the feature names, the activation, the sides): the drivers get them from the
+/// The engine reads it (the feature names, opt-in or opt-out, the sides): the drivers get them from the
 /// <c>PartyComponentDirectory</c> (CK.AppIdentity).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
@@ -50,11 +50,9 @@ public sealed class PartyFeatureAttribute : Attribute, IConfigurableTypeAttribut
     /// Initializes a new attribute.
     /// </summary>
     /// <param name="featureName">The feature name.</param>
-    /// <param name="activation">The activation of the feature.</param>
-    public PartyFeatureAttribute( string featureName, TypeActivation activation )
+    public PartyFeatureAttribute( string featureName )
     {
         FeatureName = featureName;
-        Activation = activation;
     }
 
     /// <summary>
@@ -68,8 +66,12 @@ public sealed class PartyFeatureAttribute : Attribute, IConfigurableTypeAttribut
     /// </summary>
     public FeatureSide Side { get; init; }
 
-    /// <inheritdoc />
-    public TypeActivation Activation { get; }
+    /// <summary>
+    /// Gets or sets whether the feature is opt-out: a party has it unless it turns it off (<c>"Name": false</c>).
+    /// Defaults to false: an opt-in feature, that a party has only when it declares it (<c>"Name": true</c> or its
+    /// section).
+    /// </summary>
+    public bool OptOut { get; init; }
 
     string IConfigurableTypeAttribute.Name => Side == FeatureSide.Remote ? FeatureName + "Remote" : FeatureName;
 }
