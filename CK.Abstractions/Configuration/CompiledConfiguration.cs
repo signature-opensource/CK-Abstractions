@@ -9,7 +9,7 @@ namespace CK.Core;
 /// restriction) restricts to <see cref="ConfigurationLevel.Compile"/>, and the patterns of the paths that the build
 /// locks. The host adds the values after its other configuration sources: nothing outside the build can change them.
 /// <para>
-/// The generated code of an App creates it (see <see cref="ICKomposableMap.CompiledConfiguration"/>).
+/// The generated code of an App creates it (see <c>ICKomposableMap.CompiledConfiguration</c> in CK.AppBuilder.Abstractions).
 /// </para>
 /// </summary>
 public sealed class CompiledConfiguration

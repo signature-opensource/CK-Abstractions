@@ -1,6 +1,6 @@
 # CK.Abstractions
 
-The contracts of the Real Objects, Poco and Auto Services features. Almost everything here is a marker
+The contracts of the Real Objects, Poco, Auto Services and configuration features. Almost everything here is a marker
 interface or an attribute carrying no logic of its own - what gives them meaning is the CKomposable
 engine reading them. The exceptions are small and worth knowing: `ConfigurableAutoServiceKind` is a
 `[Flags]` enum, `IAmbientServiceDefaultProvider<T>` declares a real `Default` member, and
@@ -111,8 +111,10 @@ namespace will be considered as a valid marker"*. A look-alike that declares a m
 
 ## The configuration
 
-The declarations of the configuration (the configurable types, their options, the configuration models and attributes, the four levels) are in
-[CK.AppBuilder.Abstractions](../CK.AppBuilder.Abstractions/README.md).
+A package declares here how it is configured: a configurable type and its options, an App singleton
+(`[ConfigurationSection]`), the model of its configuration (`[ConfigurationModel]`), the levels of its values
+(`[Compile]`, `[Init]`, `[Run]`), its secrets, locks and anchors; the generated code of an App gives its host the
+`CompiledConfiguration`. See [The configuration](Configuration/README.md).
 
 ## Reaching the engine side
 
