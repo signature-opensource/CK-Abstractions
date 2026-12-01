@@ -146,7 +146,11 @@ They describe the configuration of a configurable type, for the builder and the 
 
 ## The compiled configuration
 
-The generated code of an App gives its host the [`CompiledConfiguration`](CompiledConfiguration.cs) of the App:
+[`ICKomposableMap`](ICKomposableMap.cs) is the entry point of the generated code of an App: the engine implements it,
+and the host loads it before anything else (before its configuration and its DI container).
+
+Through it, the generated code of an App gives its host the [`CompiledConfiguration`](CompiledConfiguration.cs) of the
+App (`ICKomposableMap.CompiledConfiguration`):
 
 | Member | |
 |---|---|

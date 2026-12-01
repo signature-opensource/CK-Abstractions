@@ -1,13 +1,12 @@
 # CK.AppBuilder.Abstractions
 
-The levels of the CKomposable configuration that have configurable packages (the party features, the client features) and
-the entry point of the generated code of an App. The configuration itself (the configurable types: the configurable real
+The levels of the CKomposable configuration that have configurable packages (the party features, the client features).
+The configuration itself (the configurable types: the configurable real
 objects, the configurable singletons, the configurable packages and their options; the configuration models and
-attributes, the compiled configuration) is declared in CK.Abstractions, see
-[its configuration](../CK.Abstractions/Configuration/README.md). Like CK.Abstractions, this package holds almost no
-logic: the App builder (CK.AppBuilder), the engines and the tools (the configurator) give these declarations their
-meaning. The run time reads the generated code of an App through [`ICKomposableMap`](ICKomposableMap.cs) (see
-[The generated map](#the-generated-map)).
+attributes, the compiled configuration and the generated map of an App, `ICKomposableMap`) is declared in
+CK.Abstractions, see [its configuration](../CK.Abstractions/Configuration/README.md). Like CK.Abstractions, this
+package holds almost no logic: the App builder (CK.AppBuilder), the engines and the tools (the configurator) give these
+declarations their meaning.
 
 ## The two levels
 
@@ -23,9 +22,3 @@ options of the level attach to):
 The party features and the client features are both party components ([`IPartyComponent`](Party/IPartyComponent.cs)): their options are
 [`IPartyComponentOption<TOwner>`](Party/IPartyComponentOption.cs). A client also states facts about itself with
 [`[PartyClientFact]`](PartyClient/PartyClientFactAttribute.cs) (a key and an optional value).
-
-## The generated map
-
-[`ICKomposableMap`](ICKomposableMap.cs) is the entry point of the generated code of an App: the engine implements it, and
-the host loads it before anything else (before its configuration and its DI container). It exposes the
-`CompiledConfiguration` of the App (see [the compiled configuration](../CK.Abstractions/Configuration/README.md#the-compiled-configuration)).
