@@ -12,10 +12,10 @@ namespace.
 
 An App configures its **singletons**: a type that carries
 [`[ConfigurationSection( "Name" )]`](ConfigurationSectionAttribute.cs) is configured by the
-`"Singletons": { "Name": … }` of the App, projected to the root key `"Name"` of its host's configuration. A singleton
-has no activation and no options: it applies in every App whose type set holds it, with its defaults without a section.
-Its engine side, if any, is the implementation of an engine attribute that it carries: its actions read its
-configuration (the Compile view of its model) from the engine run.
+`"Singletons": { "Name": … }` of the App, at the same path in its host's configuration (its run time code reads
+`"Singletons:Name"`). A singleton has no activation and no options: it applies in every App whose type set holds it,
+with its defaults without a section. Its engine side, if any, is the implementation of an engine attribute that it
+carries: its actions read its configuration (the Compile view of its model) from the engine run.
 
 ## Configurable types
 
