@@ -1,7 +1,7 @@
-The levels of the CKomposable configuration (AppContext aspects, party features, client features) and the entry point
+The levels of the CKomposable configuration that have configurable types (party features, client features) and the entry point
 of the generated code of an App; the configuration contracts themselves are in CK.Abstractions.
 
-Main types: `[AppContextAspect]`, `[PartyFeature]` and `[PartyClientFeature]` with their option attributes and owner
+Main types: `[PartyFeature]` and `[PartyClientFeature]` with their option attributes and owner
 kinds, and `ICKomposableMap` (the entry point of the generated code of an App, that exposes its
 `CompiledConfiguration`).
 

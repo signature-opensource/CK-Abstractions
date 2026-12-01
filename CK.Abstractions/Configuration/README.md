@@ -86,7 +86,7 @@ one rule (an implementation must not override `IsOptional`).
 
 ### The options
 
-The levels of the configuration (the AppContext aspects, the party features and the client features, declared in
+The levels of the configuration that have configurable types (the party features and the client features, declared in
 CK.AppBuilder.Abstractions) have options: an [`IConfigurableOption<TOwner>`](IConfigurableOption.cs) is a package
 configured in the section of its owner, by its name, that applies to `TOwner` and to the owners derived from it. Its
 attribute is an [`IConfigurableOptionAttribute`](IConfigurableOptionAttribute.cs): a configurable
