@@ -69,7 +69,7 @@ public class SqlServerConfiguration : IConfigurableRealObject { ... }
 [`IConfigurablePackageAttribute`](IConfigurablePackageAttribute.cs) makes a package (a concrete `IResourceGroup`) a
 configurable type that the configuration also switches: opt-in, or opt-out when its `OptOut` is true. **Nothing in this
 package implements it:** the levels of the configuration that a component defines below an App have such types (the
-party features and the client features, declared in CK.AppBuilder.Abstractions).
+party features and the client features of CK.AppIdentity for instance, declared in CK.AppIdentity.Abstractions).
 
 ```csharp
 public interface IConfigurablePackageAttribute : IConfigurableTypeAttribute, IOptionalResourceGroupAttribute

@@ -1,7 +1,5 @@
-The levels of the CKomposable configuration that have configurable packages (party features, client features); the
-configuration contracts themselves are in CK.Abstractions.
+**Deprecated: replaced by `CK.AppIdentity.Abstractions`** ([documentation](https://github.com/signature-opensource/CK-AppIdentity/blob/stable/CK.AppIdentity.Abstractions/README.md)).
 
-Main types: `[PartyFeature]` and `[PartyClientFeature]` with their option attributes and owner
-kinds.
+This package is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`).
 
-See the [README](https://github.com/signature-opensource/CK-Abstractions/blob/stable/CK.AppBuilder.Abstractions/README.md).
+The contracts of the party components ([PartyFeature], [PartyClientFeature], their options and owner kinds, [PartyClientFact]) are in CK.AppIdentity.Abstractions; ICKomposableMap is in CK.Abstractions.

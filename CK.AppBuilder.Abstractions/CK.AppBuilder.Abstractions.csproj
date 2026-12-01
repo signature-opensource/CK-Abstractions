@@ -1,8 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Tombstone: no assembly, no dependencies. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- NU5128: the package has no lib/ folder, on purpose. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <Description>Deprecated: replaced by CK.AppIdentity.Abstractions.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\CK.Abstractions\CK.Abstractions.csproj" />
+    <Content Include="MSBuild/CK.AppBuilder.Abstractions.targets">
+      <Pack>true</Pack>
+      <PackagePath>buildTransitive\CK.AppBuilder.Abstractions.targets</PackagePath>
+    </Content>
   </ItemGroup>
 </Project>
