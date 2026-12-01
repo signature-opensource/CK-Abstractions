@@ -8,8 +8,8 @@ namespace CK.Core;
 /// (<c>{ "$SECRET": "&lt;Name&gt;" }</c>, see <see cref="ConfigurationSecret"/>). The consumer resolves a handle when it
 /// needs the value, or projects it as a handle. At run time, the handles are resolved: it is a <see cref="Value"/>.
 /// <para>
-/// A property of this type is a <see cref="ConfigurationSecretAttribute"/>: <c>[ConfigurationSecret] public
-/// ConfigurationSecretValue? ConnectionString { get; init; }</c>.
+/// A property of this type is a secret: the type says it (<c>public ConfigurationSecretValue? ConnectionString { get;
+/// init; }</c>), no attribute is needed.
 /// </para>
 /// </summary>
 public readonly struct ConfigurationSecretValue : IEquatable<ConfigurationSecretValue>

@@ -3,7 +3,7 @@ using System;
 namespace CK.Core;
 
 /// <summary>
-/// A restriction declared by a package: on a configurable type (see <see cref="IConfigurableTypeAttribute"/>) whose
+/// A restriction declared by a package: on a configurable type (see <see cref="IConfigurablePackageAttribute"/>) whose
 /// section is a key of a party (a feature), it locks a value of this section in every party of a kind. The builder
 /// checks it at build time.
 /// <para>

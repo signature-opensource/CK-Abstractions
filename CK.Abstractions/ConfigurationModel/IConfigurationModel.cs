@@ -7,9 +7,8 @@ namespace CK.Core;
 /// <para>
 /// A configurable type has one configuration (<c>ConfigurationOwner.TryGet</c> of CK.ConfigurationModel): the type itself
 /// when it is a configuration model, otherwise the parameter of its public constructor whose type is a configuration model
-/// (at most one: two types may share a model class), otherwise its own decorated properties (see
-/// <see cref="ConfigurationLevelAttribute"/>), or it has none. A real object (<see cref="IRealObject"/>) is configurable
-/// only as its own model (see <see cref="ConfigurableRealObjectAttribute"/>).
+/// (at most one: two types may share a model class), or it has none. A configurable real object and a configurable
+/// singleton are their own model (see <see cref="IConfigurableRealObject"/> and <see cref="IConfigurableSingletonAutoService"/>).
 /// </para>
 /// <para>
 /// The keys are the public instance properties with a setter or an <c>init</c> accessor, declared by the class or

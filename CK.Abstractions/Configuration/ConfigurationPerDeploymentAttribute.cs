@@ -3,7 +3,7 @@ using System;
 namespace CK.Core;
 
 /// <summary>
-/// Declares that values of the section of a configurable type (see <see cref="IConfigurableTypeAttribute"/>) are "per
+/// Declares that values of the section of a configurable type (see <see cref="IConfigurablePackageAttribute"/>) are "per
 /// deployment": an address, a public URL... Each deployment of a solution (a folder of its "Deployment/" folder, an overlay
 /// of its central configuration) must write them itself: inheriting them from the development configuration, or from
 /// another deployment, is a build error.

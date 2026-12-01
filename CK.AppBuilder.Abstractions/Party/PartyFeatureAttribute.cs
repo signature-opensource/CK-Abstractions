@@ -44,7 +44,7 @@ public enum FeatureSide
 /// <c>PartyComponentDirectory</c> (CK.AppIdentity).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
-public sealed class PartyFeatureAttribute : Attribute, IConfigurableTypeAttribute
+public sealed class PartyFeatureAttribute : Attribute, IConfigurablePackageAttribute
 {
     /// <summary>
     /// Initializes a new attribute.

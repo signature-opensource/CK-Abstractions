@@ -13,8 +13,8 @@ namespace CK.Core;
 /// such thing as an "optional abstraction", an abstraction is always available unless it has no registered "implementation".
 /// </para>
 /// <para>
-/// The configurable type attribute (<c>IConfigurableTypeAttribute</c> of CK.Abstractions, that references this package)
-/// is one: an opt-in configurable type is optional (its <c>OptOut</c> is false).
+/// The configurable package attribute (<c>IConfigurablePackageAttribute</c> of CK.Abstractions, that references this
+/// package) is one: an opt-in configurable package is optional (its <c>OptOut</c> is false).
 /// </para>
 /// </summary>
 public interface IOptionalResourceGroupAttribute

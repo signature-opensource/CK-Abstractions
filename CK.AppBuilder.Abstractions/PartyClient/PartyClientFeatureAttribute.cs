@@ -11,7 +11,7 @@ namespace CK.AppIdentity;
 /// declares its own name.
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
-public sealed class PartyClientFeatureAttribute : Attribute, IConfigurableTypeAttribute
+public sealed class PartyClientFeatureAttribute : Attribute, IConfigurablePackageAttribute
 {
     /// <summary>
     /// Initializes a new <see cref="PartyClientFeatureAttribute"/>.

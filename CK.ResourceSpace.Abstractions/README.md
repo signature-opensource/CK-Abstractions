@@ -79,7 +79,7 @@ left unresolved.
 Same two forms as above - `params string[]` and six generic arities.
 
 A separate contract, [`IOptionalResourceGroupAttribute`](IOptionalResourceGroupAttribute.cs), covers the
-other meaning of optional - a whole *type* that is opt-in ([`IConfigurableTypeAttribute`](#configurable-types) extends
+other meaning of optional - a whole *type* that is opt-in ([`IConfigurablePackageAttribute`](#configurable-packages) extends
 it). **Nothing in this package implements it**: it
 is here for attributes defined elsewhere, and its comment states the rules an implementer must honour:
 
@@ -90,11 +90,12 @@ is here for attributes defined elsewhere, and its comment states the rules an im
 - *"There is no such thing as an 'optional abstraction', an abstraction is always available unless it has
   no registered 'implementation'."*
 
-## Configurable types
+## Configurable packages
 
-A configurable type is a package whose attribute is an `IOptionalResourceGroupAttribute`: an opt-in configurable type is
-optional, an opt-out one is not. The configurable types, their options and the configuration attributes are contracts of
-[CK.Abstractions](../CK.Abstractions/README.md#configurable-types), which references this package.
+A configurable package is a package whose attribute is an `IOptionalResourceGroupAttribute` (an
+`IConfigurablePackageAttribute`): an opt-in configurable package is optional, an opt-out one is not. The configurable
+types, their options and the configuration attributes are contracts of
+[CK.Abstractions](../CK.Abstractions/Configuration/README.md), which references this package.
 
 ## Topology declared by another attribute
 

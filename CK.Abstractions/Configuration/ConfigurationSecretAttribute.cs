@@ -3,7 +3,7 @@ using System;
 namespace CK.Core;
 
 /// <summary>
-/// Declares that values of the section of a configurable type (see <see cref="IConfigurableTypeAttribute"/>) are secrets:
+/// Declares that values of the section of a configurable type (see <see cref="IConfigurablePackageAttribute"/>) are secrets:
 /// their configuration should be a handle (<c>{ "$SECRET": "&lt;Name&gt;" }</c>, see <see cref="ConfigurationSecret"/>),
 /// never the value itself. The builder checks it at build time: a plain value is reported.
 /// <para>
