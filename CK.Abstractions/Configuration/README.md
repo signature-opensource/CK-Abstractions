@@ -1,7 +1,7 @@
 # The configuration
 
 The declarations of the CKomposable configuration: what a package declares so that it can be configured (a configurable
-type, its options, an App singleton), the model of its configuration and the attributes that describe it, and what the
+type, its options, an App singleton, a configurable real object), the model of its configuration and the attributes that describe it, and what the
 generated code of an App gives its host (the values and locks burnt by the build). Like the rest of CK.Abstractions,
 they hold almost no logic: the App builder, the engines and the tools (the configurator) give them their meaning.
 
@@ -16,6 +16,35 @@ An App configures its **singletons**: a type that carries
 `"Singletons:Name"`). A singleton has no activation and no options: it applies in every App whose type set holds it,
 with its defaults without a section. Its engine side, if any, is the implementation of an engine attribute that it
 carries: its actions read its configuration (the Compile view of its model) from the engine run.
+
+## The configurable real objects
+
+An AppContext configures its **configurable real objects**: a real object (`IRealObject`) that is its own configuration
+model (`IConfigurationModel`) and carries [`[ConfigurableRealObject( "Name" )]`](ConfigurableRealObjectAttribute.cs). It
+models the external world that the Apps of the AppContext share (a database server): it is configured by the
+`"RealObjects": { "Name": … }` at the root of the "ckonf.json" of the AppContext, and its run time code reads the same path
+(`"RealObjects:Name"`) in the configuration of each host whose App contains it.
+
+```csharp
+[ConfigurableRealObject( "SqlServer" )]
+public class SqlServerConfiguration : IRealObject, IConfigurationModel { ... }
+```
+
+- **No activation:** it applies when its type is in the type set of an App, with its defaults without a section;
+  `"Name": false` is an error. Its defaults are its property initializers.
+- **Specialization:** the attribute is inherited, the name comes from the base that declares it (declaring it again on a
+  specialization is an error). Its model is its most specialized type in a type set: the only leaf class derived from the
+  decorated one (two leaves are an error; the class must be concrete). The section is validated with the most
+  specialized type of the whole AppContext (the leaves of its Apps are on one chain of specializations), each host receives
+  the keys of its own type only.
+- The engine side, if any, is the implementation of an engine attribute that it carries: its actions read its
+  configuration from the engine run (the Compile view, or the whole model with the values of the build for an action on
+  the external world at build time). At run time, the generated code sets its properties from the host's configuration
+  before any real object configures its services.
+
+`[ConfigurationSection]` and `[ConfigurableRealObject]` both name a section: they implement
+[`IConfigurationSectionAttribute`](IConfigurationSectionAttribute.cs) (`Name`); the level of the section comes from the
+kind of the attribute.
 
 ## Configurable types
 
@@ -93,6 +122,7 @@ They describe the configuration of a configurable type, for the builder and the 
 | Attribute | Declares |
 |---|---|
 | `[ConfigurationSection]` | The section of an App singleton (a key of the `"Singletons"` of the App): its model, its `[Compile]`, `[Init]` and `[Run]` properties, or the singleton itself when it is a configuration model (`IConfigurationModel`). |
+| `[ConfigurableRealObject]` | The section of a configurable real object (a key of the `"RealObjects"` of the AppContext): the real object is its own model. |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property (a `ConfigurationLevelAttribute`): when a model's value can be set, the highest level that the code of a section's property supports. A `"$LOCK"` lowers it. |
 | `[ConfigurationLock]` | A restriction: a value of the section of a configurable type, locked at a level (with an optional value) in every party of a kind. |
 | `[ConfigurationSecret]` | Values of the section of a configurable type that are secrets: their configuration is a handle (`ConfigurationSecret`). |

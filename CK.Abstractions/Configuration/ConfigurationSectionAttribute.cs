@@ -12,7 +12,7 @@ namespace CK.Core;
 /// (an <see cref="IConfigurationModel"/>: its own model).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
-public sealed class ConfigurationSectionAttribute : Attribute
+public sealed class ConfigurationSectionAttribute : Attribute, IConfigurationSectionAttribute
 {
     /// <summary>
     /// Initializes a new section declaration.
