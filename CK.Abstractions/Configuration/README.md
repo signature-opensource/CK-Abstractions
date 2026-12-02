@@ -118,10 +118,9 @@ the section from the model's description: CK.ConfigurationModel finds the config
 (`ConfigurationOwner.TryGet`), builds the description by reflection for the tools and generates it in the code of the
 engines for the run time. A property is a basic value, a nested model (a list, a dictionary of named models), or an
 opaque `IConfiguration` described by the JSON Schema that [`[ConfigurationSchema]`](ConfigurationSchemaAttribute.cs)
-names. [`[Compile]`, `[Init]` and `[Run]`](ConfigurationLevelAttribute.cs) (the level, `Init` by default),
-`[ConfigurationSecret]` and `[ConfigurationPerDeployment]` decorate the properties of a model (without a path: it is
-derived from the model); a property whose type is [`ConfigurationSecretValue`](ConfigurationSecretValue.cs) is a secret
-without an attribute. The build sees the `Compile` values only (the others at their defaults), and the run time gets
+names. [`[Compile]`, `[Init]` and `[Run]`](ConfigurationLevelAttribute.cs) (the level, `Init` by default) and
+`[ConfigurationPerDeployment]` decorate the properties of a model (without a path: it is derived from the model); a
+secret is a property whose type is [`ConfigurationSecretValue`](ConfigurationSecretValue.cs): the type says it. The build sees the `Compile` values only (the others at their defaults), and the run time gets
 them from the generated code.
 
 A model may validate what its types can't say: `IConfigurationModel.Validate` does nothing by default, an implementation
@@ -138,11 +137,10 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurableRealObject]` | A configurable real object: the name of its section, a root key of its AppContext. |
 | `[ConfigurableSingleton]` | A configurable singleton: the name of its section, a root key of its App. |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property of a model (a `ConfigurationLevelAttribute`): when its value can be set. A `"$LOCK"` lowers it. |
-| `[ConfigurationLock]` | A restriction: a value of the section of a configurable package, locked at a level (with an optional value) in every party of a kind. |
-| `[ConfigurationSecret]` | Values of the section of a configurable package that are secrets: their configuration is a handle (`ConfigurationSecret`). |
-| `[ConfigurationPerDeployment]` | Values of the section of a configurable package (or, on an assembly, of the parties of a kind) that each deployment writes itself. |
+| `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a kind (the kinds that the builder contributors declare). |
+| `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a kind of anchors) on a configurable package or, for the anchors themselves, on an assembly. |
 | `[assembly: CentralConfigurationKey]` | A root key of the central configuration that an engine reads. |
-| `[assembly: ConfigurationAnchor]` | A section of the host's configuration (a root key of an App) that the code of the assembly reads: free JSON, described by a JSON Schema (`SchemaUri`), or by a model (`ConfigurationAnchor<TModel>`). |
+| `[assembly: ConfigurationHostSection]` | A section of the host's configuration (a root key of an App) that the code of the assembly reads: free JSON, described by a JSON Schema (`SchemaUri`), or by a model (`ConfigurationHostSection<TModel>`). |
 
 ## The compiled configuration
 

@@ -4,11 +4,14 @@ namespace CK.Core;
 
 /// <summary>
 /// A restriction declared by a package: on a configurable type (see <see cref="IConfigurablePackageAttribute"/>) whose
-/// section is a key of a party (a feature), it locks a value of this section in every party of a kind. The builder
-/// checks it at build time.
+/// section is repeated in the anchors of a kind (the sections that a builder contributor declares, each with its kinds),
+/// it locks a value of this section in every anchor of the kind: a restriction that depends on where the section is,
+/// that the level of a property of a model can't say. The builder checks it at build time.
 /// <para>
-/// The <see cref="Path"/> starts with the kind of the parties (declared by the contributors: "Party", "Remote",
-/// "RemoteTemplate", "OpenedRemoteTemplate"...), the rest is relative to the section of the type in the party:
+/// The <see cref="Path"/> starts with the kind of the anchors, the rest is relative to the section of the type in the
+/// anchor. The kinds are the ones that the builder contributors declare: a kind that no contributor declares is an
+/// error. The parties of AppIdentity are the example: their kinds are "Party", "Local", "Remote", "RemoteTemplate",
+/// "OpenedRemoteTemplate"..., and
 /// <c>[ConfigurationLock( "OpenedRemoteTemplate:AutoTrustKey", ConfigurationLevel.Compile, Value = "Never" )]</c> on
 /// the KeyManagement feature locks "KeyManagement:AutoTrustKey" of every Opened remote template.
 /// </para>
@@ -22,7 +25,7 @@ public sealed class ConfigurationLockAttribute : Attribute
     /// <summary>
     /// Initializes a new restriction.
     /// </summary>
-    /// <param name="path">The kind of the parties, then the path in the section of the type (':' separated).</param>
+    /// <param name="path">The kind of the anchors, then the path in the section of the type (':' separated).</param>
     /// <param name="level">The level to which the value is restricted.</param>
     public ConfigurationLockAttribute( string path, ConfigurationLevel level )
     {
@@ -31,7 +34,7 @@ public sealed class ConfigurationLockAttribute : Attribute
     }
 
     /// <summary>
-    /// Gets the kind of the parties, then the path in the section of the type (':' separated).
+    /// Gets the kind of the anchors, then the path in the section of the type (':' separated).
     /// </summary>
     public string Path { get; }
 
