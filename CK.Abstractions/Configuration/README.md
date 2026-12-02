@@ -112,7 +112,7 @@ specializes both, and its engine orders, selects and creates the options of each
 A configurable package of a level that a component defines is configured in a **slot** of its owner's model: the
 features of a party are keys of the party (`"Local": { "HttpEndpoint": { ... } }`), not properties of its model. A
 model declares its slots with [`[ConfigurationSlots( kinds )]`](ConfigurationSlotsAttribute.cs) on a property
-(`IReadOnlyDictionary<string, IConfigurationSection>`) that receives the keys of its section that it doesn't describe;
+(a `ConfigurationSlots` of CK.ConfigurationModel) that receives the keys of its section that it doesn't describe;
 a slot is `true`, `false` or a section. A configurable type says where its section is: its attribute's `SlotKind` (null
 by default: a configurable real object, a configurable singleton, an option) and `SlotKey` (its `Name` by default).
 
@@ -122,7 +122,7 @@ public sealed class LocalPartyConfiguration : IConfigurationModel
     public string? PublicUrl { get; init; }
 
     [ConfigurationSlots( "Party", "Local" )]
-    public IReadOnlyDictionary<string, IConfigurationSection> Features { get; init; } = ...;
+    public ConfigurationSlots Features { get; init; } = ...;
 }
 ```
 
@@ -130,6 +130,15 @@ The kinds are strings that the level defines (CK.AppIdentity: `"Party"`, `"Local
 reader checks a slot without knowing the level: its key is the `SlotKey` of a configurable type of the set whose
 `SlotKind` is one of the slot's, and its section is read with that type's model. The owner of the model reads its slots
 (a party reads its features).
+
+### The entries
+
+A section whose keys are names, each one an instance of the same model (the clients of a party:
+`"PartyClient": { "App": { ... }, "MiniApp": { ... } }`), is read by a model that declares its **entries** with
+[`[ConfigurationEntries]`](ConfigurationEntriesAttribute.cs) on an `IReadOnlyDictionary<string, TModel>` property: it
+receives the keys of the section that the model doesn't describe, each one read as a `TModel`. The entries are the twin of
+the slots (configurable types by kind, there; named instances of one model, here): a model has one or the other, never
+both, and the property is no key.
 
 ### The "Defaults"
 
@@ -171,6 +180,7 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurableSingleton]` | A configurable singleton: the name of its section, a root key of its App. |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property of a model (a `ConfigurationLevelAttribute`): when its value can be set. A `"$LOCK"` lowers it. |
 | `[ConfigurationSlots]` | The slots of a model: the property that receives the keys it doesn't describe, filled by the configurable types of the given kinds. |
+| `[ConfigurationEntries]` | The entries of a model: the property that receives the keys it doesn't describe, each one an instance of the model of its dictionary. |
 | `[ConfigurationNoDefaults]` | A property of a model read on its own section only: a value in a `"Defaults"` above it is an error. |
 | `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a kind (the kinds that the builder contributors declare). |
 | `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a kind of anchors) on a configurable package or, for the anchors themselves, on an assembly. |
