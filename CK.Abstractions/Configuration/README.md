@@ -107,6 +107,39 @@ Its attribute is an [`IConfigurableOptionAttribute`](IConfigurableOptionAttribut
 owner of its level, and the embedded resource attribute that the ordering of the options requires. Each level
 specializes both, and its engine orders, selects and creates the options of each owner.
 
+### The slots
+
+A configurable package of a level that a component defines is configured in a **slot** of its owner's model: the
+features of a party are keys of the party (`"Local": { "HttpEndpoint": { ... } }`), not properties of its model. A
+model declares its slots with [`[ConfigurationSlots( kinds )]`](ConfigurationSlotsAttribute.cs) on a property
+(`IReadOnlyDictionary<string, IConfigurationSection>`) that receives the keys of its section that it doesn't describe;
+a slot is `true`, `false` or a section. A configurable type says where its section is: its attribute's `SlotKind` (null
+by default: a configurable real object, a configurable singleton, an option) and `SlotKey` (its `Name` by default).
+
+```csharp
+public sealed class LocalPartyConfiguration : IConfigurationModel
+{
+    public string? PublicUrl { get; init; }
+
+    [ConfigurationSlots( "Party", "Local" )]
+    public IReadOnlyDictionary<string, IConfigurationSection> Features { get; init; } = ...;
+}
+```
+
+The kinds are strings that the level defines (CK.AppIdentity: `"Party"`, `"Local"`, `"Remote"`, `"Client"`). So any
+reader checks a slot without knowing the level: its key is the `SlotKey` of a configurable type of the set whose
+`SlotKind` is one of the slot's, and its section is read with that type's model. The owner of the model reads its slots
+(a party reads its features).
+
+### The "Defaults"
+
+`"Defaults"` is a reserved key at any level of a configuration: a bag of values for the sections below it, pulled by
+their readers. A key of a section that the section doesn't have is looked up in the `"Defaults"` of its ancestors, the
+nearest first (CK.ConfigurationModel reads the models this way, with the rules of each kind of property). A property
+that is the identity or the structure of its section, or a setting that each section must write, opts out with
+[`[ConfigurationNoDefaults]`](ConfigurationNoDefaultsAttribute.cs): a value in a `"Defaults"` is then an error. A
+`"Defaults"` has no model: the readers check what they pull, and a value that nobody pulls is reported once.
+
 ## The configuration models
 
 A **configuration model** is a concrete class that implements [`IConfigurationModel`](../ConfigurationModel/IConfigurationModel.cs):
@@ -137,6 +170,8 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurableRealObject]` | A configurable real object: the name of its section, a root key of its AppContext. |
 | `[ConfigurableSingleton]` | A configurable singleton: the name of its section, a root key of its App. |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property of a model (a `ConfigurationLevelAttribute`): when its value can be set. A `"$LOCK"` lowers it. |
+| `[ConfigurationSlots]` | The slots of a model: the property that receives the keys it doesn't describe, filled by the configurable types of the given kinds. |
+| `[ConfigurationNoDefaults]` | A property of a model read on its own section only: a value in a `"Defaults"` above it is an error. |
 | `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a kind (the kinds that the builder contributors declare). |
 | `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a kind of anchors) on a configurable package or, for the anchors themselves, on an assembly. |
 | `[assembly: CentralConfigurationKey]` | A root key of the central configuration that an engine reads. |
