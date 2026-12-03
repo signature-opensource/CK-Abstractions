@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Hosting;
+
 namespace CK.Core;
 
 /// <summary>
@@ -10,4 +12,14 @@ public interface ICKomposableMap
     /// Gets the configuration values burnt by the build of this App, and the paths it locks.
     /// </summary>
     CompiledConfiguration CompiledConfiguration { get; }
+
+    /// <summary>
+    /// Configures the host of this App: the calls that the engines of its packages generated (the initialization of the
+    /// identity of the application by CK.AppIdentity, for instance). The host calls it once its services are registered
+    /// (the configured singletons are in <see cref="IHostApplicationBuilder.Services"/>), before the host is built. Without
+    /// such calls, it does nothing.
+    /// </summary>
+    /// <param name="monitor">The monitor of the builder.</param>
+    /// <param name="builder">The builder of the host.</param>
+    void ConfigureHost( IActivityMonitor monitor, IHostApplicationBuilder builder );
 }
