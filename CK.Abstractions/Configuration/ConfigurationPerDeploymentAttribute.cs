@@ -13,7 +13,7 @@ namespace CK.Core;
 /// </para>
 /// <para>
 /// On a configurable type, it restricts its section by where it is, as <see cref="ConfigurationLockAttribute"/> does:
-/// the <see cref="Path"/> starts with the kind of the anchors (the kinds that the builder contributors declare), the rest
+/// the <see cref="Path"/> starts with the section kind (the kinds that the builder contributors declare), the rest
 /// is relative to the section of the type, and may contain the patterns of the configuration paths (<c>*</c> for any
 /// member, <c>[*]</c> for any item).
 /// </para>
@@ -30,7 +30,7 @@ public sealed class ConfigurationPerDeploymentAttribute : Attribute
     /// <summary>
     /// Initializes a new "per deployment" declaration.
     /// </summary>
-    /// <param name="path">The kind of the anchors, then the path in the section of the type, or in the anchor for an assembly (':' separated).</param>
+    /// <param name="path">The section kind, then the path in the section of the type, or in the anchor for an assembly (':' separated).</param>
     public ConfigurationPerDeploymentAttribute( string path )
     {
         Path = path;
@@ -45,7 +45,7 @@ public sealed class ConfigurationPerDeploymentAttribute : Attribute
     }
 
     /// <summary>
-    /// Gets the kind of the anchors, then the path in the section of the type, or in the anchor for an assembly (':' separated).
+    /// Gets the section kind, then the path in the section of the type, or in the anchor for an assembly (':' separated).
     /// Empty on a property of a configuration model.
     /// </summary>
     public string Path { get; }

@@ -41,15 +41,15 @@ public interface IConfigurableTypeAttribute
     string Name { get; }
 
     /// <summary>
-    /// Gets the kind of the slots that hold the section of the decorated type (see <see cref="ConfigurationSlotsAttribute"/>):
+    /// Gets the section kind of the parent of the section of the decorated type (see <see cref="ConfigurationSectionKindsAttribute"/>):
     /// the configuration of a component is a slot of its owner's model ("Local" for a feature of a local party). Null by
     /// default: a configurable real object, a configurable singleton or an option fills no slot.
     /// </summary>
-    string? SlotKind => null;
+    string? ParentSectionKind => null;
 
     /// <summary>
-    /// Gets the key of the decorated type in a slot. Defaults to the <see cref="Name"/> (a level may derive another one:
+    /// Gets the key of the section of the decorated type in its parent section. Defaults to the <see cref="Name"/> (a level may derive another one:
     /// the Remote side of an asymmetric feature of a party is "{Name}Remote").
     /// </summary>
-    string SlotKey => Name;
+    string SectionKey => Name;
 }

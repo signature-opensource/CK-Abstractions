@@ -8,7 +8,7 @@ namespace CK.Core;
 /// it locks a value of this section in every anchor of the kind: a restriction that depends on where the section is,
 /// that the level of a property of a model can't say. The builder checks it at build time.
 /// <para>
-/// The <see cref="Path"/> starts with the kind of the anchors, the rest is relative to the section of the type in the
+/// The <see cref="Path"/> starts with the section kind, the rest is relative to the section of the type in the
 /// anchor. The kinds are the ones that the builder contributors declare: a kind that no contributor declares is an
 /// error. The parties of AppIdentity are the example: their kinds are "Party", "Local", "Remote", "RemoteTemplate",
 /// "OpenedRemoteTemplate"..., and
@@ -25,7 +25,7 @@ public sealed class ConfigurationLockAttribute : Attribute
     /// <summary>
     /// Initializes a new restriction.
     /// </summary>
-    /// <param name="path">The kind of the anchors, then the path in the section of the type (':' separated).</param>
+    /// <param name="path">The section kind, then the path in the section of the type (':' separated).</param>
     /// <param name="level">The level to which the value is restricted.</param>
     public ConfigurationLockAttribute( string path, ConfigurationLevel level )
     {
@@ -34,7 +34,7 @@ public sealed class ConfigurationLockAttribute : Attribute
     }
 
     /// <summary>
-    /// Gets the kind of the anchors, then the path in the section of the type (':' separated).
+    /// Gets the section kind, then the path in the section of the type (':' separated).
     /// </summary>
     public string Path { get; }
 

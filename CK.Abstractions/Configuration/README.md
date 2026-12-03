@@ -107,28 +107,30 @@ Its attribute is an [`IConfigurableOptionAttribute`](IConfigurableOptionAttribut
 owner of its level, and the embedded resource attribute that the ordering of the options requires. Each level
 specializes both, and its engine orders, selects and creates the options of each owner.
 
-### The slots
+### The section kinds and the slots
 
 A configurable package of a level that a component defines is configured in a **slot** of its owner's model: the
-features of a party are keys of the party (`"Local": { "HttpEndpoint": { ... } }`), not properties of its model. A
-model declares its slots with [`[ConfigurationSlots( kinds )]`](ConfigurationSlotsAttribute.cs) on a property
-(a `ConfigurationSlots` of CK.ConfigurationModel) that receives the keys of its section that it doesn't describe;
-a slot is `true`, `false` or a section. A configurable type says where its section is: its attribute's `SlotKind` (null
-by default: a configurable real object, a configurable singleton, an option) and `SlotKey` (its `Name` by default).
+features of a party are keys of the party (`"Local": { "HttpEndpoint": { ... } }`), not properties of its model. The
+section of such a model has **section kinds** (strings that the level defines); a model declares them with
+[`[ConfigurationSectionKinds( kinds )]`](ConfigurationSectionKindsAttribute.cs) on a property (a `ConfigurationSlots`
+of CK.ConfigurationModel) that receives the keys of its section that it doesn't describe: its slots; a slot is `true`,
+`false` or a section. A configurable type says where its section is: its attribute's `ParentSectionKind` (the section
+kind of its parent; null by default: a configurable real object, a configurable singleton, an option) and `SectionKey`
+(its key in that section, its `Name` by default).
 
 ```csharp
 public sealed class LocalPartyConfiguration : IConfigurationModel
 {
     public string? PublicUrl { get; init; }
 
-    [ConfigurationSlots( "Party", "Local" )]
+    [ConfigurationSectionKinds( "Party", "Local" )]
     public ConfigurationSlots Features { get; init; } = ...;
 }
 ```
 
 The kinds are strings that the level defines (CK.AppIdentity: `"Party"`, `"Local"`, `"Remote"`, `"Client"`). So any
-reader checks a slot without knowing the level: its key is the `SlotKey` of a configurable type of the set whose
-`SlotKind` is one of the slot's, and its section is read with that type's model. The owner of the model reads its slots
+reader checks a slot without knowing the level: its key is the `SectionKey` of a configurable type of the set whose
+`ParentSectionKind` is one of the model's, and its section is read with that type's model. The owner of the model reads its slots
 (a party reads its features).
 
 ### The entries
@@ -179,11 +181,11 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurableRealObject]` | A configurable real object: the name of its section, a root key of its AppContext. |
 | `[ConfigurableSingleton]` | A configurable singleton: the name of its section, a root key of its App. |
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property of a model (a `ConfigurationLevelAttribute`): when its value can be set. A `"$LOCK"` lowers it. |
-| `[ConfigurationSlots]` | The slots of a model: the property that receives the keys it doesn't describe, filled by the configurable types of the given kinds. |
+| `[ConfigurationSectionKinds]` | The section kinds of a model: the property that receives the keys it doesn't describe (its slots), the sections of the configurable types whose parent section kind is one of them. |
 | `[ConfigurationEntries]` | The entries of a model: the property that receives the keys it doesn't describe, each one an instance of the model of its dictionary. |
 | `[ConfigurationNoDefaults]` | A property of a model read on its own section only: a value in a `"Defaults"` above it is an error. |
-| `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a kind (the kinds that the builder contributors declare). |
-| `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a kind of anchors) on a configurable package or, for the anchors themselves, on an assembly. |
+| `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a section kind (the kinds that the builder contributors declare). |
+| `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a section kind) on a configurable package or, for the anchors themselves, on an assembly. |
 | `[assembly: CentralConfigurationKey]` | A root key of the central configuration that an engine reads. |
 | `[assembly: ConfigurationHostSection]` | A section of the host's configuration (a root key of an App) that the code of the assembly reads: free JSON, described by a JSON Schema (`SchemaUri`), or by a model (`ConfigurationHostSection<TModel>`). |
 

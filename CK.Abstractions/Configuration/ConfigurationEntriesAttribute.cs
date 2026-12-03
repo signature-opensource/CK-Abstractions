@@ -8,8 +8,8 @@ namespace CK.Core;
 /// <c>IReadOnlyDictionary&lt;string, TModel&gt;</c> (by key, case insensitive) where <c>TModel</c> is a configuration model:
 /// the section <c>{ "App": { ... }, "MiniApp": { ... } }</c> is two entries, "App" and "MiniApp".
 /// <para>
-/// The entries are the twin of the slots (see <see cref="ConfigurationSlotsAttribute"/>): the slots hold configurable types
-/// by their kind, the entries hold named instances of one model. A model has at most one entries property, and no entries
+/// The entries are the twin of the slots (see <see cref="ConfigurationSectionKindsAttribute"/>): the slots hold configurable types
+/// by their parent section kind, the entries hold named instances of one model. A model has at most one entries property, and no entries
 /// with slots. The property is not a key: the model's other properties are its described keys, and the names of its entries
 /// can't be theirs.
 /// </para>
