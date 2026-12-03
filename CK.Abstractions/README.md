@@ -114,7 +114,7 @@ namespace will be considered as a valid marker"*. A look-alike that declares a m
 A package declares here how it is configured: a configurable real object (`[ConfigurableRealObject]`), a configurable
 singleton (`[ConfigurableSingleton]`), a configurable package and its options, the model of its configuration
 (`IConfigurationModel`), the levels of its values
-(`[Compile]`, `[Init]`, `[Run]`), its secrets, locks and anchors; the generated code of an App gives its host the
+(`[Compile]`, `[Init]`, `[Run]`), its secrets, its locks and the host sections that its code reads; the generated code of an App gives its host the
 `CompiledConfiguration`. See [The configuration](Configuration/README.md).
 
 ## Reaching the engine side

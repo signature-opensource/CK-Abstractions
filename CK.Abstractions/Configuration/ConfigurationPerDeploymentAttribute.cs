@@ -20,8 +20,9 @@ namespace CK.Core;
 /// <para>
 /// On an assembly, it is declared by the builder contributor that declares the anchors: the path is the kind of the
 /// anchors, then the path in the anchor itself, not in the section of a type:
-/// <c>[assembly: ConfigurationPerDeployment( "Remote:Address" )]</c> (AppIdentity: the address of a remote party). The
-/// App builder reads it on the assemblies of its contributors.
+/// <c>[assembly: ConfigurationPerDeployment( "Device:Address" )]</c> (the address of every anchor of a "Device" kind). The
+/// App builder reads it on the assemblies of its contributors. A value of a configuration model is better declared on its
+/// property (the address of a remote party of AppIdentity is a <c>[ConfigurationPerDeployment]</c> property of its model).
 /// </para>
 /// </summary>
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Assembly | AttributeTargets.Property, AllowMultiple = true, Inherited = false )]

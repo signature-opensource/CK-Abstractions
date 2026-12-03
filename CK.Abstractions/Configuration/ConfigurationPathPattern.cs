@@ -10,7 +10,7 @@ namespace CK.Core;
 /// <c>[*]</c> matches an integer segment (an array's item). The matching is case insensitive.
 /// <para>
 /// A pattern covers a path when it matches its first segments: <c>Endpoints:Http</c> covers
-/// <c>Endpoints:Http:Url</c> (a pattern names a value or a section as a whole). An index (<c>Parties:0</c>) is refused
+/// <c>Endpoints:Http:Url</c> (a pattern names a value or a section as a whole). An index (<c>Instances:0</c>) is refused
 /// in a written pattern: an index is not an identity (an item inserted before shifts it). The locks burnt by the build
 /// (<see cref="CompiledConfiguration.Locks"/>) can contain one: the exact path of a projected value, computed by the
 /// build, whose index matches literally.

@@ -161,11 +161,18 @@ read and validated, instead of letting it read its configuration, and the tools 
 the section from the model's description: CK.ConfigurationModel finds the configuration of a type
 (`ConfigurationOwner.TryGet`), builds the description by reflection for the tools and generates it in the code of the
 engines for the run time. A property is a basic value, a nested model (a list, a dictionary of named models), or an
-opaque `IConfiguration` described by the JSON Schema that [`[ConfigurationSchema]`](ConfigurationSchemaAttribute.cs)
-names. [`[Compile]`, `[Init]` and `[Run]`](ConfigurationLevelAttribute.cs) (the level, `Init` by default) and
+opaque section (typed `IConfiguration`, `IConfigurationSection` or `ImmutableConfigurationSection`: its value is the
+`ImmutableConfigurationSection` read), described by the JSON Schema that
+[`[ConfigurationSchema]`](ConfigurationSchemaAttribute.cs) names. [`[Compile]`, `[Init]` and `[Run]`](ConfigurationLevelAttribute.cs) (the level, `Init` by default) and
 `[ConfigurationPerDeployment]` decorate the properties of a model (without a path: it is derived from the model); a
 secret is a property whose type is [`ConfigurationSecretValue`](ConfigurationSecretValue.cs): the type says it. The build sees the `Compile` values only (the others at their defaults), and the run time gets
 them from the generated code.
+
+A secret is never written in a configuration file: its place holds a handle, `{ "$SECRET": "<Name>" }` (or
+`{ "$SECRET?": "<Name>" }` for a secret that may be missing), that the host resolves at start from the configuration key
+`"Secrets:<Name>"` of any source (environment variables, a vault, a folder of secret files; `#Dev/Secrets.json` in
+development): see
+[`ConfigurationSecret`](ConfigurationSecret.cs).
 
 A model may validate what its types can't say: `IConfigurationModel.Validate` does nothing by default, an implementation
 receives an [`IConfigurationValidationContext`](../ConfigurationModel/IConfigurationValidationContext.cs) (the `Path` of
