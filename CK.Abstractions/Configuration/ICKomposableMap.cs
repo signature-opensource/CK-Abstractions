@@ -18,8 +18,10 @@ public interface ICKomposableMap
     /// identity of the application by CK.AppIdentity, for instance). The host calls it once its services are registered
     /// (the configured singletons are in <see cref="IHostApplicationBuilder.Services"/>), before the host is built. Without
     /// such calls, it does nothing.
+    /// <para>
+    /// A call that logs uses the monitor of the builder (<c>GetBuilderMonitor()</c> of CK.Monitoring.Hosting).
+    /// </para>
     /// </summary>
-    /// <param name="monitor">The monitor of the builder.</param>
     /// <param name="builder">The builder of the host.</param>
-    void ConfigureHost( IActivityMonitor monitor, IHostApplicationBuilder builder );
+    void ConfigureHost( IHostApplicationBuilder builder );
 }
