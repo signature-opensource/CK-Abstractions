@@ -113,7 +113,7 @@ A configurable package of a level that a component defines is configured in a **
 features of a party are keys of the party (`"Local": { "HttpEndpoint": { ... } }`), not properties of its model. The
 section of such a model has **section kinds** (strings that the level defines); a model declares them with
 [`[ConfigurationSectionKinds( kinds )]`](ConfigurationSectionKindsAttribute.cs) on a property (a `ConfigurationSlots`
-of CK.ConfigurationModel) that receives the keys of its section that it doesn't describe: its slots; a slot is `true`,
+of CK.ConfigurationReader) that receives the keys of its section that it doesn't describe: its slots; a slot is `true`,
 `false` or a section. A configurable type says where its section is: its attribute's `ParentSectionKind` (the section
 kind of its parent; null by default: a configurable real object, a configurable singleton, an option) and `SectionKey`
 (its key in that section, its `Name` by default).
@@ -146,7 +146,7 @@ both, and the property is no key.
 
 `"Defaults"` is a reserved key at any level of a configuration: a bag of values for the sections below it, pulled by
 their readers. A key of a section that the section doesn't have is looked up in the `"Defaults"` of its ancestors, the
-nearest first (CK.ConfigurationModel reads the models this way, with the rules of each kind of property). A property
+nearest first (CK.ConfigurationReader reads the models this way, with the rules of each kind of property). A property
 that is the identity or the structure of its section, or a setting that each section must write, opts out with
 [`[ConfigurationNoDefaults]`](ConfigurationNoDefaultsAttribute.cs): a value in a `"Defaults"` is then an error. A
 `"Defaults"` has no model: the readers check what they pull, and a value that nobody pulls is reported once.
@@ -158,7 +158,7 @@ its public settable properties, declared or inherited, are the keys of its secti
 configuration: the type itself when it is a model (a configurable real object, a configurable singleton), otherwise the
 parameter of its public constructor whose type is a model (at most one). The generated code gives the owner its model,
 read and validated, instead of letting it read its configuration, and the tools (the App builder, the configurator) know
-the section from the model's description: CK.ConfigurationModel finds the configuration of a type
+the section from the model's description: CK.ConfigurationReader finds the configuration of a type
 (`ConfigurationOwner.TryGet`), builds the description by reflection for the tools and generates it in the code of the
 engines for the run time. A property is a basic value, a nested model (a list, a dictionary of named models), or an
 opaque section (typed `IConfiguration`, `IConfigurationSection` or `ImmutableConfigurationSection`: its value is the
@@ -177,7 +177,7 @@ development): see
 A model may validate what its types can't say: `IConfigurationModel.Validate` does nothing by default, an implementation
 receives an [`IConfigurationValidationContext`](../ConfigurationModel/IConfigurationValidationContext.cs) (the `Path` of
 its section, `Error` and `Warn`, messages in the invariant culture). A model that can be specialized declares `Validate`
-as `public virtual`, and an override calls the base one. CK.ConfigurationModel reads, describes and validates the models.
+as `public virtual`, and an override calls the base one. CK.ConfigurationReader reads, describes and validates the models.
 
 ## The configuration attributes
 

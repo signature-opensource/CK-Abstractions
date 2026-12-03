@@ -2,10 +2,10 @@ namespace CK.Core;
 
 /// <summary>
 /// Marks a configuration model: a concrete class whose settable properties are the keys of a configuration section. Its
-/// description (<c>ConfigurationModelDescription</c> of CK.ConfigurationModel) is read by <c>ConfigurationModelReader</c>
+/// description (<c>ConfigurationModelDescription</c> of CK.ConfigurationReader) is read by <c>ConfigurationModelReader</c>
 /// and written as a JSON Schema by <c>ConfigurationModelSchema</c>. It has a parameterless constructor (public or not).
 /// <para>
-/// A configurable type has one configuration (<c>ConfigurationOwner.TryGet</c> of CK.ConfigurationModel): the type itself
+/// A configurable type has one configuration (<c>ConfigurationOwner.TryGet</c> of CK.ConfigurationReader): the type itself
 /// when it is a configuration model, otherwise the parameter of its public constructor whose type is a configuration model
 /// (at most one: two types may share a model class), or it has none. A configurable real object and a configurable
 /// singleton are their own model (see <see cref="IConfigurableRealObject"/> and <see cref="IConfigurableSingletonAutoService"/>).
@@ -30,7 +30,7 @@ public interface IConfigurationModel
     /// <summary>
     /// Validates this model: what its types can't say (a range, an absolute URL, a rule between keys). It has no service:
     /// it runs wherever the model is read, at run time, at build time and in the tools. The reader of the models
-    /// (CK.ConfigurationModel) calls it once the keys are read without error; an error collected here fails the reading.
+    /// (CK.ConfigurationReader) calls it once the keys are read without error; an error collected here fails the reading.
     /// The errors (and the warnings) are collected, never thrown.
     /// <para>
     /// Does nothing by default.

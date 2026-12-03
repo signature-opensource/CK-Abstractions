@@ -7,7 +7,7 @@ namespace CK.Core;
 /// a section of these kinds ("Party", "Local"...), it holds the sections of the configurable types whose
 /// <see cref="IConfigurableTypeAttribute.ParentSectionKind"/> is one of them. The decorated property receives these keys
 /// (its slots: the keys of the model's section that the model doesn't describe, instead of their being unknown keys). Its
-/// type is the <c>ConfigurationSlots</c> of CK.ConfigurationModel (by key, case insensitive): a slot is <c>true</c>,
+/// type is the <c>ConfigurationSlots</c> of CK.ConfigurationReader (by key, case insensitive): a slot is <c>true</c>,
 /// <c>false</c> or a section.
 /// <para>
 /// A slot is the section of a configurable type (see <see cref="IConfigurableTypeAttribute"/>) whose
