@@ -16,11 +16,13 @@ public readonly struct ConfigurationSecretValue : IEquatable<ConfigurationSecret
 {
     readonly string? _value;
     readonly string? _secretName;
+    readonly string? _devDefault;
 
-    ConfigurationSecretValue( string? value, string? secretName )
+    ConfigurationSecretValue( string? value, string? secretName, string? devDefault )
     {
         _value = value;
         _secretName = secretName;
+        _devDefault = devDefault;
     }
 
     /// <summary>
@@ -31,18 +33,19 @@ public readonly struct ConfigurationSecretValue : IEquatable<ConfigurationSecret
     public static ConfigurationSecretValue FromValue( string value )
     {
         ArgumentNullException.ThrowIfNull( value );
-        return new ConfigurationSecretValue( value, null );
+        return new ConfigurationSecretValue( value, null, null );
     }
 
     /// <summary>
     /// Creates a handle: the name of the secret.
     /// </summary>
     /// <param name="secretName">The name of the secret (see <see cref="ConfigurationSecret.IsValidName(string?)"/>).</param>
+    /// <param name="devDefault">The development default of the handle (<see cref="ConfigurationSecret.DevDefaultKey"/>).</param>
     /// <returns>The secret value.</returns>
-    public static ConfigurationSecretValue FromHandle( string secretName )
+    public static ConfigurationSecretValue FromHandle( string secretName, string? devDefault = null )
     {
         if( !ConfigurationSecret.IsValidName( secretName ) ) throw new ArgumentException( $"Invalid secret name '{secretName}'.", nameof( secretName ) );
-        return new ConfigurationSecretValue( null, secretName );
+        return new ConfigurationSecretValue( null, secretName, devDefault );
     }
 
     /// <summary>
@@ -56,18 +59,24 @@ public readonly struct ConfigurationSecretValue : IEquatable<ConfigurationSecret
     public string? SecretName => _secretName;
 
     /// <summary>
+    /// Gets the development default of a handle (<see cref="ConfigurationSecret.DevDefaultKey"/>): the value that the
+    /// development uses when no source gives the secret. Null when this is a value or when the handle has none.
+    /// </summary>
+    public string? DevDefault => _devDefault;
+
+    /// <summary>
     /// Gets whether this is a handle: the value is the one of the secret <see cref="SecretName"/>.
     /// </summary>
     public bool IsHandle => _secretName != null;
 
     /// <inheritdoc />
-    public bool Equals( ConfigurationSecretValue other ) => _value == other._value && _secretName == other._secretName;
+    public bool Equals( ConfigurationSecretValue other ) => _value == other._value && _secretName == other._secretName && _devDefault == other._devDefault;
 
     /// <inheritdoc />
     public override bool Equals( object? obj ) => obj is ConfigurationSecretValue v && Equals( v );
 
     /// <inheritdoc />
-    public override int GetHashCode() => HashCode.Combine( _value, _secretName );
+    public override int GetHashCode() => HashCode.Combine( _value, _secretName, _devDefault );
 
     /// <summary>
     /// Gets the handle, or "***" for a value: a secret is never displayed.
