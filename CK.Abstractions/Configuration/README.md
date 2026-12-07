@@ -172,7 +172,10 @@ A secret is never written in a configuration file: its place holds a handle, `{ 
 `{ "$SECRET?": "<Name>" }` for a secret that may be missing), that the host resolves at start from the configuration key
 `"Secrets:<Name>"` of any source (environment variables, a vault, a folder of secret files; `#Dev/Secrets.json` in
 development): see
-[`ConfigurationSecret`](ConfigurationSecret.cs).
+[`ConfigurationSecret`](ConfigurationSecret.cs). A handle may have a development default,
+`{ "$SECRET": "<Name>", "$DEV_DEFAULT": "<value>" }`: a known, risk-free value (a public test secret, an Integrated
+Security connection string) that the development uses when no source gives the secret, so that a fresh clone runs
+without its `#Dev/Secrets.json`. A deployment never uses it: the secret stays required there.
 
 A model may validate what its types can't say: `IConfigurationModel.Validate` does nothing by default, an implementation
 receives an [`IConfigurationValidationContext`](../ConfigurationModel/IConfigurationValidationContext.cs) (the `Path` of

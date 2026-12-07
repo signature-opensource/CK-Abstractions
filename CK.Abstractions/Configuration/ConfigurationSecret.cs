@@ -30,6 +30,14 @@ namespace CK.Core;
 /// missing: its path is then absent (as if nothing were configured there), the feature behaves as when it is not
 /// configured (a one-time enlistment ticket, an optional activation).
 /// </para>
+/// <para>
+/// A handle may have a development default (<see cref="DevDefaultKey"/>,
+/// <c>{ "$SECRET": "Duende:ClientSecret", "$DEV_DEFAULT": "secret" }</c>): a known, risk-free value (a public test secret,
+/// an Integrated Security connection string) that the development uses when no source gives the secret, so that a fresh
+/// clone runs without its "#Dev/Secrets.json". It is used where this file is read only (the development host and the
+/// development build); a deployment never uses it (the secret stays required) and its build removes it from what it
+/// writes. Never a real secret: it is in clear in a committed file.
+/// </para>
 /// </summary>
 public static class ConfigurationSecret
 {
@@ -42,6 +50,12 @@ public static class ConfigurationSecret
     /// The key of an optional handle: <c>{ "$SECRET?": "&lt;Name&gt;" }</c>. A missing secret leaves its path absent.
     /// </summary>
     public const string OptionalHandleKey = "$SECRET?";
+
+    /// <summary>
+    /// The key of the development default of a handle: <c>{ "$SECRET": "&lt;Name&gt;", "$DEV_DEFAULT": "&lt;value&gt;" }</c>.
+    /// The lowest priority: any source that gives the secret wins.
+    /// </summary>
+    public const string DevDefaultKey = "$DEV_DEFAULT";
 
     /// <summary>
     /// The configuration section that holds the values of the secrets, by name.
@@ -83,6 +97,32 @@ public static class ConfigurationSecret
     {
         isOptional = key.Equals( OptionalHandleKey, StringComparison.OrdinalIgnoreCase );
         return isOptional || key.Equals( HandleKey, StringComparison.OrdinalIgnoreCase );
+    }
+
+    /// <summary>
+    /// Gets whether a configuration key is the key of the development default of a handle (<see cref="DevDefaultKey"/>).
+    /// </summary>
+    /// <param name="key">The key (the last segment of a path).</param>
+    /// <returns>True when the key is <see cref="DevDefaultKey"/>.</returns>
+    public static bool IsDevDefaultKey( string key ) => key.Equals( DevDefaultKey, StringComparison.OrdinalIgnoreCase );
+
+    /// <summary>
+    /// Gets whether a path of the flattened configuration is the development default of a handle
+    /// (<c>"&lt;path&gt;:$DEV_DEFAULT"</c>).
+    /// </summary>
+    /// <param name="path">The configuration path.</param>
+    /// <param name="valuePath">The path of the value that the handle replaces.</param>
+    /// <returns>True when the path is a development default.</returns>
+    public static bool IsDevDefaultPath( string path, [NotNullWhen( true )] out string? valuePath )
+    {
+        var i = path.LastIndexOf( ':' );
+        if( i > 0 && IsDevDefaultKey( path[(i + 1)..] ) )
+        {
+            valuePath = path[..i];
+            return true;
+        }
+        valuePath = null;
+        return false;
     }
 
     /// <summary>
