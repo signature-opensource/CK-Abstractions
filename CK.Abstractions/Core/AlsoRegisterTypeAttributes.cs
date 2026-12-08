@@ -8,6 +8,10 @@ namespace CK.Core;
 /// On an attribute class, it brings its type wherever the attribute is used: on a type, or on one of its members
 /// (declared or inherited from its base classes and its interfaces). The type considers it as its own.
 /// </para>
+/// <para>
+/// On an interface, it applies to the types that implement it: a Cris part brings the ambient values that its
+/// <c>[AmbientServiceValue]</c> properties need.
+/// </para>
 /// </summary>
 /// <typeparam name="T">The other type that must be considered.</typeparam>
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Interface | AttributeTargets.Struct|AttributeTargets.Enum,
