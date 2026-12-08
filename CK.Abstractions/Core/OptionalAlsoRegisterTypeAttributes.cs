@@ -6,6 +6,10 @@ namespace CK.Core;
 /// Enables any selected type to indicate that another type should also be considered when it can be: "if I'm in, this
 /// type must also be in, but if it's not here I can live with that". Unlike <see cref="AlsoRegisterTypeAttribute{T}"/>,
 /// an excluded target is not an error (it is simply not added) and the target keeps its own optionality.
+/// <para>
+/// On an attribute class, it brings its type wherever the attribute is used: on a type, or on one of its members
+/// (declared or inherited from its base classes and its interfaces). The type considers it as its own.
+/// </para>
 /// </summary>
 /// <typeparam name="T">The other type that should be considered.</typeparam>
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Interface | AttributeTargets.Struct | AttributeTargets.Enum,

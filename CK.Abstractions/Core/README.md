@@ -55,6 +55,11 @@ more other types must also be considered. It exists with 1 to 8 generic paramete
 (`[AlsoRegisterType<T1, T2, ..., T8>]`), can decorate a class, an interface, a struct or an enum and can
 be applied multiple times. An excluded target is an error.
 
+**On an attribute class, it brings its types wherever the attribute is used:** on a type, or on one of its members
+(a method, a property, a field, an event), declared or inherited (from its base classes and its interfaces). A type that
+carries such an attribute, or whose member does, considers the attribute's types as its own `[AlsoRegisterType]`. Cris
+uses it: `[CommandHandler]` brings the `CrisDirectory`, so an App that has a handler always has the directory.
+
 [[OptionalAlsoRegisterType&lt;T&gt;](OptionalAlsoRegisterTypeAttributes.cs)] is its optional form: "if I'm in, this
 type must also be in, but if it's not here I can live with that". It has the same forms; an excluded target is simply
 not added, and the target keeps its own optionality (an optional package stays optional until something requires it).
