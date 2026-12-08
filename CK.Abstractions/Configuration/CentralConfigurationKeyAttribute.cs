@@ -28,7 +28,7 @@ public sealed class CentralConfigurationKeyAttribute : Attribute
     /// <summary>
     /// Gets or sets the patterns of the values per deployment under the key, relative to it (':' separated, <c>*</c>
     /// for any member, <c>[*]</c> for any item): each deployment of the solution must write them itself
-    /// (<c>"[*]:Link:Address"</c> under "Links").
+    /// (<c>"[*]:Address"</c> under "Servers").
     /// </summary>
     public string[]? PerDeployment { get; set; }
 }
