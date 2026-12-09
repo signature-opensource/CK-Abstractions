@@ -1,6 +1,0 @@
-<Project>
-  <Target Name="CK_AppBuilder_Abstractions_IsDeprecated" BeforeTargets="ResolveAssemblyReferences">
-    <Error Code="CKDEPRECATED"
-           Text="Package 'CK.AppBuilder.Abstractions' is deprecated and must be replaced by 'CK.AppIdentity.Abstractions' (The contracts of the party components ([PartyFeature], [PartyClientFeature], their options and owner kinds, [PartyClientFact]) are in CK.AppIdentity.Abstractions; ICKomposableMap is in CK.Abstractions): see https://github.com/signature-opensource/CK-AppIdentity/blob/stable/CK.AppIdentity.Abstractions/README.md." />
-  </Target>
-</Project>
