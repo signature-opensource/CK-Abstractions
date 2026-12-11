@@ -33,4 +33,37 @@ public class GeneratedCodeCompilesTests
             """ );
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
     }
+
+    [Test]
+    public void two_Pocos_with_the_same_name_in_two_namespaces_are_both_generated()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace A { public partial interface IItem : CK.Core.IPoco { int E { get; set; } } }
+            namespace B { public partial interface IItem : CK.Core.IPoco { int F { get; set; } } }
+            static class Use
+            {
+                static A.IImmutableItem F( A.IItem p ) => p.ToImmutable();
+                static B.IImmutableItem G( B.IItem p ) => p.ToImmutable();
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        generated.Length.ShouldBe( 4 );
+    }
+
+    [Test]
+    public void a_Poco_with_two_declarations_that_have_a_base_list_is_generated_once()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile(
+            """
+            namespace TestApp;
+            public partial interface IOther : CK.Core.IPoco { }
+            public partial interface ISplit : CK.Core.IPoco { int A { get; set; } }
+            """,
+            """
+            namespace TestApp;
+            public partial interface ISplit : IOther { int B { get; set; } }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        generated.Count( s => s.Contains( "interface IImmutableSplit" ) ).ShouldBe( 1 );
+    }
 }

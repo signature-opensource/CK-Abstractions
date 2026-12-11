@@ -25,8 +25,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         context.RegisterSourceOutput( pocoInterfaces, static ( spc, info ) =>
         {
             if( info is null ) return;
-            spc.AddSource( info.Value.ImmutableName + ".g.cs", GenerateImmutableSource( info.Value ) );
-            spc.AddSource( info.Value.OriginalName + ".ToImmutable.g.cs", GenerateToImmutablePartial( info.Value ) );
+            spc.AddSource( info.Value.HintName + ".Immutable.g.cs", GenerateImmutableSource( info.Value ) );
+            spc.AddSource( info.Value.HintName + ".ToImmutable.g.cs", GenerateToImmutablePartial( info.Value ) );
         } );
     }
 
@@ -35,6 +35,12 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         var syntax = (InterfaceDeclarationSyntax)ctx.Node;
         var symbol = ctx.SemanticModel.GetDeclaredSymbol( syntax, ct );
         if( symbol is null ) return null;
+
+        // A Poco declared in several parts that have a base list is generated once: from the first of these parts.
+        var first = symbol.DeclaringSyntaxReferences.Select( r => r.GetSyntax( ct ) )
+                                                    .OfType<InterfaceDeclarationSyntax>()
+                                                    .First( d => d.BaseList is { Types.Count: > 0 } );
+        if( first.SyntaxTree != syntax.SyntaxTree || first.Span != syntax.Span ) return null;
 
         // Resolve well-known symbols from the compilation.
         var wellKnown = WellKnownSymbols.TryCreate( ctx.SemanticModel.Compilation );
@@ -85,7 +91,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             }
         }
 
-        return new PocoInfo( symbol.Name, immutableName, ns, properties.ToImmutable(), baseImmutableTypes.ToImmutable() );
+        return new PocoInfo( GetHintName( symbol ), symbol.Name, immutableName, ns, properties.ToImmutable(), baseImmutableTypes.ToImmutable() );
     }
 
     static string GenerateImmutableSource( PocoInfo info )
@@ -139,6 +145,17 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         return Wrap( info.Namespace, sb.ToString() );
     }
 
+    // The full metadata name: unique in the compilation (the namespaces, the containing types and the generic arity).
+    static string GetHintName( INamedTypeSymbol symbol )
+    {
+        var prefix = symbol.ContainingType != null
+                        ? GetHintName( symbol.ContainingType ) + "."
+                        : symbol.ContainingNamespace.IsGlobalNamespace
+                            ? ""
+                            : symbol.ContainingNamespace.ToDisplayString() + ".";
+        return prefix + symbol.MetadataName;
+    }
+
     // A block-scoped namespace: the generated code compiles in the C# version that a project pins (C# 8 and up).
     static string Wrap( string? ns, string typeDeclaration )
         => ns == null
@@ -147,14 +164,16 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
     readonly struct PocoInfo : IEquatable<PocoInfo>
     {
+        public readonly string HintName;
         public readonly string OriginalName;
         public readonly string ImmutableName;
         public readonly string? Namespace;
         public readonly ImmutableArray<PropertyInfo> Properties;
         public readonly ImmutableArray<string> BaseImmutableTypes;
 
-        public PocoInfo( string originalName, string immutableName, string? ns, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
+        public PocoInfo( string hintName, string originalName, string immutableName, string? ns, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
         {
+            HintName = hintName;
             OriginalName = originalName;
             ImmutableName = immutableName;
             Namespace = ns;
@@ -163,7 +182,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         }
 
         public bool Equals( PocoInfo other )
-            => OriginalName == other.OriginalName
+            => HintName == other.HintName
+            && OriginalName == other.OriginalName
             && ImmutableName == other.ImmutableName
             && Namespace == other.Namespace
             && BaseImmutableTypes.SequenceEqual( other.BaseImmutableTypes )
