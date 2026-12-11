@@ -12,5 +12,8 @@
     <ProjectReference Include="..\CK.Poco.Immutable.Generator\CK.Poco.Immutable.Generator.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
+    <!-- The package ships the generator: it runs in every project that gets CK.Abstractions, even transitively. -->
+    <None Include="..\CK.Poco.Immutable.Generator\bin\$(Configuration)\netstandard2.0\CK.Poco.Immutable.Generator.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
 </Project>

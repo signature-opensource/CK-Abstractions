@@ -10,9 +10,14 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CK.Poco.Immutable.Generator;
 
+/// <summary>
+/// Generates the immutable twin <c>IImmutableXxx</c> of every Poco interface <c>IXxx</c> of the compilation, and adds
+/// its typed <c>ToImmutable()</c> to <c>IXxx</c>.
+/// </summary>
 [Generator( LanguageNames.CSharp )]
 public class ImmutablePocoGenerator : IIncrementalGenerator
 {
+    /// <inheritdoc/>
     public void Initialize( IncrementalGeneratorInitializationContext context )
     {
         // Step 1: Syntax filter — keep only interface declarations that have base types.
