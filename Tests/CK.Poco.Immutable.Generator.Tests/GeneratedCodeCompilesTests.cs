@@ -21,4 +21,16 @@ public class GeneratedCodeCompilesTests
             """ );
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
     }
+
+    [Test]
+    public void the_generated_code_compiles_in_CSharp_9()
+    {
+        var (diagnostics, _) = GeneratorTestHelper.Compile( LanguageVersion.CSharp9, """
+            namespace TestApp
+            {
+                public partial interface IOld : CK.Core.IPoco { int Value { get; set; } }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+    }
 }
