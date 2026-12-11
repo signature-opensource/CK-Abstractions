@@ -31,9 +31,9 @@ static class TypeMapper
     /// <summary>
     /// Maps a type symbol to its immutable equivalent string representation.
     /// Rules:
-    /// - List&lt;T&gt; -> IReadOnlyList&lt;T&gt;
-    /// - T[] -> IReadOnlyList&lt;T&gt;
-    /// - Dictionary&lt;K,V&gt; -> IReadOnlyDictionary&lt;K,V&gt;
+    /// - List&lt;T&gt;, IList&lt;T&gt; and T[] -> IReadOnlyList&lt;T&gt;
+    /// - HashSet&lt;T&gt; and ISet&lt;T&gt; -> IReadOnlySet&lt;T&gt;
+    /// - Dictionary&lt;K,V&gt; and IDictionary&lt;K,V&gt; -> IReadOnlyDictionary&lt;K,V&gt;
     /// - Everything else: pass through with fully qualified (no global::) format.
     /// Type arguments are recursively mapped.
     /// </summary>
@@ -83,21 +83,10 @@ static class TypeMapper
         {
             var sb = new StringBuilder();
 
-            // List<T> -> IReadOnlyList<T>
-            if( wellKnown.ListOfT is not null
-                && SymbolEqualityComparer.Default.Equals( namedType.ConstructedFrom, wellKnown.ListOfT ) )
+            var readOnlyCollection = GetReadOnlyCollectionName( namedType );
+            if( readOnlyCollection != null )
             {
-                sb.Append( "System.Collections.Generic.IReadOnlyList<" );
-                AppendMappedTypeArguments( sb, namedType, wellKnown );
-                sb.Append( '>' );
-                return sb.ToString();
-            }
-
-            // Dictionary<TKey, TValue> -> IReadOnlyDictionary<TKey, TValue>
-            if( wellKnown.DictionaryOfKV is not null
-                && SymbolEqualityComparer.Default.Equals( namedType.ConstructedFrom, wellKnown.DictionaryOfKV ) )
-            {
-                sb.Append( "System.Collections.Generic.IReadOnlyDictionary<" );
+                sb.Append( readOnlyCollection ).Append( '<' );
                 AppendMappedTypeArguments( sb, namedType, wellKnown );
                 sb.Append( '>' );
                 return sb.ToString();
@@ -125,6 +114,19 @@ static class TypeMapper
 
         // Default: pass through
         return type.ToDisplayString( FullyQualifiedNoGlobal );
+    }
+
+    // The collections of the Poco type system: their read-only interface.
+    static string? GetReadOnlyCollectionName( INamedTypeSymbol type )
+    {
+        if( type.ContainingNamespace.ToDisplayString() != "System.Collections.Generic" ) return null;
+        return type.MetadataName switch
+        {
+            "List`1" or "IList`1" => "System.Collections.Generic.IReadOnlyList",
+            "HashSet`1" or "ISet`1" => "System.Collections.Generic.IReadOnlySet",
+            "Dictionary`2" or "IDictionary`2" => "System.Collections.Generic.IReadOnlyDictionary",
+            _ => null
+        };
     }
 
     static void AppendMappedTypeArguments( StringBuilder sb, INamedTypeSymbol namedType, WellKnownSymbols wellKnown )

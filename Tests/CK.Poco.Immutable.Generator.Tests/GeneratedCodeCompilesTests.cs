@@ -101,4 +101,27 @@ public class GeneratedCodeCompilesTests
         twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<string?> Tags { get; }" );
         twin.ShouldContain( "int? Age { get; }" );
     }
+
+    [Test]
+    public void the_collections_of_a_Poco_become_read_only()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            namespace TestApp;
+            public partial interface IBag : IPoco
+            {
+                HashSet<int> Set { get; }
+                ISet<int> AbstractSet { get; }
+                IList<int> AbstractList { get; }
+                IDictionary<string, int> AbstractMap { get; }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableBag" ) );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlySet<int> Set { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlySet<int> AbstractSet { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<int> AbstractList { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyDictionary<string, int> AbstractMap { get; }" );
+    }
 }
