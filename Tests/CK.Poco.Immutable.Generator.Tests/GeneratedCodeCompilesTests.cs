@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using NUnit.Framework;
 using Shouldly;
@@ -29,6 +30,21 @@ public class GeneratedCodeCompilesTests
             namespace TestApp
             {
                 public partial interface IOld : CK.Core.IPoco { int Value { get; set; } }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+    }
+
+    [Test]
+    public void the_generated_code_raises_no_documentation_warning_in_a_documented_project()
+    {
+        var (diagnostics, _) = GeneratorTestHelper.Compile( new CSharpParseOptions( LanguageVersion.Latest, DocumentationMode.Diagnose ), """
+            namespace TestApp;
+            /// <summary>A Poco.</summary>
+            public partial interface IDocumented : CK.Core.IPoco
+            {
+                /// <summary>A property.</summary>
+                int Value { get; set; }
             }
             """ );
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );

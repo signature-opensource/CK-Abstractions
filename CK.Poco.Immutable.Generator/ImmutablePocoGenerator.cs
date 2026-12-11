@@ -3,6 +3,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -62,7 +63,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             if( member is IPropertySymbol prop )
             {
                 var typeName = TypeMapper.MapType( prop.Type, wk );
-                properties.Add( new PropertyInfo( prop.Name, typeName ) );
+                properties.Add( new PropertyInfo( prop.Name, typeName, GetDocumentation( prop, "    ", ct ) ) );
             }
         }
 
@@ -88,14 +89,14 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             containingTypes.Insert( 0, GetPartialDeclaration( c ) );
         }
 
-        return new PocoInfo( GetHintName( symbol ), GetAccessibility( symbol ), symbol.Name, immutableName,
+        return new PocoInfo( GetHintName( symbol ), GetDocumentation( symbol, "", ct ), GetAccessibility( symbol ), symbol.Name, immutableName,
                              GetTypeParameters( symbol, withVariance: true ), GetTypeParameters( symbol, withVariance: false ), ns,
                              containingTypes.ToImmutable(), properties.ToImmutable(), baseImmutableTypes.ToImmutable() );
     }
 
     static string GenerateImmutableSource( PocoInfo info )
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder( info.Documentation );
         sb.Append( info.Accessibility ).Append( " interface " );
         sb.Append( info.ImmutableName ).Append( info.TypeParameters );
         sb.Append( " : " );
@@ -116,6 +117,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
         foreach( var prop in info.Properties )
         {
+            sb.Append( prop.Documentation );
             sb.Append( "    " );
             sb.Append( prop.TypeDisplayName );
             sb.Append( ' ' );
@@ -123,6 +125,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             sb.AppendLine( " { get; }" );
         }
 
+        sb.AppendLine( "    /// <inheritdoc cref=\"M:CK.Core.IImmutablePoco.ToMutable\"/>" );
         sb.Append( "    new " );
         sb.Append( info.OriginalName ).Append( info.TypeArguments );
         sb.AppendLine( " ToMutable();" );
@@ -138,11 +141,43 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         sb.Append( "partial interface " );
         sb.Append( info.OriginalName ).AppendLine( info.TypeParameters );
         sb.AppendLine( "{" );
+        sb.AppendLine( "    /// <inheritdoc cref=\"M:CK.Core.IPoco.ToImmutable\"/>" );
         sb.Append( "    new " );
         sb.Append( info.ImmutableName ).Append( info.TypeArguments );
         sb.AppendLine( " ToImmutable();" );
         sb.AppendLine( "}" );
         return Wrap( info, sb.ToString() );
+    }
+
+    // The rule of CK.CodeGen's DocumentationTextBuilder.RemoveGetOrSetPrefix, that writes "Gets" here: the twin is read only.
+    static readonly Regex _getsOrSets = new Regex( @"(<summary>\s*)Gets?(\s+(or\s+)?sets?)?\s+",
+                                                   RegexOptions.IgnoreCase | RegexOptions.CultureInvariant );
+
+    // The documentation of a Poco member for its twin, each line prefixed by the indentation. The compiler gives it only
+    // when it parses the documentation (the project generates its documentation file): then it is copied, and a
+    // property's "Gets or sets" becomes "Gets". Else (or for an undocumented member) it is a reference to the member,
+    // that the IDE resolves.
+    static string GetDocumentation( ISymbol member, string indent, CancellationToken ct )
+    {
+        var xml = member.GetDocumentationCommentXml( cancellationToken: ct );
+        var end = xml?.LastIndexOf( "</member>" ) ?? -1;
+        if( xml == null || !xml.StartsWith( "<member" ) || end < 0 )
+        {
+            return indent + "/// <inheritdoc cref=\"" + member.GetDocumentationCommentId() + "\"/>\n";
+        }
+        var start = xml.IndexOf( '>' ) + 1;
+        var content = xml.Substring( start, end - start );
+        if( member is IPropertySymbol ) content = _getsOrSets.Replace( content, "$1Gets ", 1 );
+        var lines = content.Split( '\n' ).Select( l => l.TrimEnd( '\r' ) ).ToList();
+        while( lines.Count > 0 && lines[0].Trim().Length == 0 ) lines.RemoveAt( 0 );
+        while( lines.Count > 0 && lines[lines.Count - 1].Trim().Length == 0 ) lines.RemoveAt( lines.Count - 1 );
+        var sb = new StringBuilder();
+        foreach( var l in lines )
+        {
+            // The compiler indents the content of <member> by 4 spaces.
+            sb.Append( indent ).Append( "/// " ).Append( l.StartsWith( "    " ) ? l.Substring( 4 ) : l.TrimStart() ).Append( '\n' );
+        }
+        return sb.ToString();
     }
 
     // The full metadata name: unique in the compilation (the namespaces, the containing types and the generic arity).
@@ -204,6 +239,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
     readonly struct PocoInfo : IEquatable<PocoInfo>
     {
         public readonly string HintName;
+        public readonly string Documentation;
         public readonly string Accessibility;
         public readonly string OriginalName;
         public readonly string ImmutableName;
@@ -214,9 +250,10 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         public readonly ImmutableArray<PropertyInfo> Properties;
         public readonly ImmutableArray<string> BaseImmutableTypes;
 
-        public PocoInfo( string hintName, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
+        public PocoInfo( string hintName, string documentation, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
         {
             HintName = hintName;
+            Documentation = documentation;
             Accessibility = accessibility;
             OriginalName = originalName;
             ImmutableName = immutableName;
@@ -230,6 +267,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
         public bool Equals( PocoInfo other )
             => HintName == other.HintName
+            && Documentation == other.Documentation
             && Accessibility == other.Accessibility
             && OriginalName == other.OriginalName
             && ImmutableName == other.ImmutableName
@@ -247,15 +285,17 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
     {
         public readonly string Name;
         public readonly string TypeDisplayName;
+        public readonly string Documentation;
 
-        public PropertyInfo( string name, string typeDisplayName )
+        public PropertyInfo( string name, string typeDisplayName, string documentation )
         {
             Name = name;
             TypeDisplayName = typeDisplayName;
+            Documentation = documentation;
         }
 
         public bool Equals( PropertyInfo other )
-            => Name == other.Name && TypeDisplayName == other.TypeDisplayName;
+            => Name == other.Name && TypeDisplayName == other.TypeDisplayName && Documentation == other.Documentation;
 
         public override bool Equals( object? obj ) => obj is PropertyInfo other && Equals( other );
         public override int GetHashCode() => Name?.GetHashCode() ?? 0;
