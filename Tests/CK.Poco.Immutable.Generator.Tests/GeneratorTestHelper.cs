@@ -31,15 +31,45 @@ public static class GeneratorTestHelper
 
     public static (ImmutableArray<Diagnostic> Diagnostics, string[] GeneratedSources) RunGenerator( string source )
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText( source );
+        var (diagnostics, generated, _) = Run( new CSharpParseOptions( LanguageVersion.Latest ), source );
+        return (diagnostics, generated);
+    }
+
+    /// <summary>
+    /// Runs the generator, then compiles the sources with the generated code (nullable enabled, like the stack).
+    /// </summary>
+    /// <returns>
+    /// The generator's diagnostics and the errors and warnings of the compilation, the generated sources.
+    /// </returns>
+    public static (Diagnostic[] Diagnostics, string[] GeneratedSources) Compile( params string[] sources )
+        => Compile( LanguageVersion.Latest, sources );
+
+    /// <inheritdoc cref="Compile(string[])"/>
+    public static (Diagnostic[] Diagnostics, string[] GeneratedSources) Compile( LanguageVersion languageVersion, params string[] sources )
+        => Compile( new CSharpParseOptions( languageVersion ), sources );
+
+    /// <inheritdoc cref="Compile(string[])"/>
+    public static (Diagnostic[] Diagnostics, string[] GeneratedSources) Compile( CSharpParseOptions parseOptions, params string[] sources )
+    {
+        var (diagnostics, generated, output) = Run( parseOptions, sources );
+        var all = diagnostics.Concat( output.GetDiagnostics().Where( d => d.Severity >= DiagnosticSeverity.Warning ) ).ToArray();
+        return (all, generated);
+    }
+
+    /// <summary>
+    /// Runs the generator.
+    /// </summary>
+    /// <returns>The generator's diagnostics, the generated sources and the compilation that contains them.</returns>
+    public static (ImmutableArray<Diagnostic> Diagnostics, string[] GeneratedSources, Compilation Output) Run( CSharpParseOptions parseOptions, params string[] sources )
+    {
         var compilation = CSharpCompilation.Create(
             "TestAssembly",
-            new[] { syntaxTree },
+            sources.Select( s => CSharpSyntaxTree.ParseText( s, parseOptions ) ),
             _baseReferences,
-            new CSharpCompilationOptions( OutputKind.DynamicallyLinkedLibrary ) );
+            new CSharpCompilationOptions( OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable ) );
 
         var generator = new ImmutablePocoGenerator();
-        GeneratorDriver driver = CSharpGeneratorDriver.Create( generator );
+        GeneratorDriver driver = CSharpGeneratorDriver.Create( [generator.AsSourceGenerator()], parseOptions: parseOptions );
         driver = driver.RunGeneratorsAndUpdateCompilation( compilation, out var outputCompilation, out var diagnostics );
 
         var runResult = driver.GetRunResult();
@@ -47,6 +77,6 @@ public static class GeneratorTestHelper
             .Select( t => t.GetText().ToString() )
             .ToArray();
 
-        return (diagnostics, generatedSources);
+        return (diagnostics, generatedSources, outputCompilation);
     }
 }
