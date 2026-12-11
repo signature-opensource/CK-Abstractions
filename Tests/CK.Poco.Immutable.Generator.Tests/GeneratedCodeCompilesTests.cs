@@ -77,4 +77,28 @@ public class GeneratedCodeCompilesTests
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
         generated.ShouldContain( s => s.Contains( "internal interface IImmutableHidden" ) );
     }
+
+    [Test]
+    public void nullable_property_types_keep_their_annotation()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            namespace TestApp;
+            public partial interface IUserProfile : IPoco { string Name { get; set; } }
+            public partial interface IUserProfileWithTags : IUserProfile
+            {
+                string? Nickname { get; set; }
+                IUserProfile? Manager { get; set; }
+                List<string?> Tags { get; }
+                int? Age { get; set; }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableUserProfileWithTags" ) );
+        twin.ShouldContain( "string? Nickname { get; }" );
+        twin.ShouldContain( "TestApp.IImmutableUserProfile? Manager { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<string?> Tags { get; }" );
+        twin.ShouldContain( "int? Age { get; }" );
+    }
 }

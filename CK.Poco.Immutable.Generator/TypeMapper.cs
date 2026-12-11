@@ -6,7 +6,8 @@ namespace CK.Poco.Immutable.Generator;
 static class TypeMapper
 {
     internal static readonly SymbolDisplayFormat FullyQualifiedNoGlobal = SymbolDisplayFormat.FullyQualifiedFormat
-        .WithGlobalNamespaceStyle( SymbolDisplayGlobalNamespaceStyle.Omitted );
+        .WithGlobalNamespaceStyle( SymbolDisplayGlobalNamespaceStyle.Omitted )
+        .AddMiscellaneousOptions( SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier );
 
     /// <summary>
     /// Returns true if the given type implements CK.Core.IPoco (directly or transitively).
@@ -38,6 +39,16 @@ static class TypeMapper
     /// </summary>
     public static string MapType( ITypeSymbol type, WellKnownSymbols wellKnown )
     {
+        // A nullable reference type is mapped without its annotation, that is added back.
+        if( type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated )
+        {
+            return MapType( type.WithNullableAnnotation( NullableAnnotation.NotAnnotated ), wellKnown ) + "?";
+        }
+        if( type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableValue )
+        {
+            return MapType( nullableValue.TypeArguments[0], wellKnown ) + "?";
+        }
+
         // Handle arrays: T[] -> IReadOnlyList<T>
         if( type is IArrayTypeSymbol arrayType )
         {
