@@ -83,7 +83,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             containingTypes.Insert( 0, GetPartialDeclaration( c ) );
         }
 
-        return new PocoInfo( GetHintName( symbol ), GetAccessibility( symbol ), symbol.Name, immutableName, ns,
+        return new PocoInfo( GetHintName( symbol ), GetAccessibility( symbol ), symbol.Name, immutableName,
+                             GetTypeParameters( symbol, withVariance: true ), GetTypeParameters( symbol, withVariance: false ), ns,
                              containingTypes.ToImmutable(), properties.ToImmutable(), baseImmutableTypes.ToImmutable() );
     }
 
@@ -91,7 +92,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
     {
         var sb = new StringBuilder();
         sb.Append( info.Accessibility ).Append( " interface " );
-        sb.Append( info.ImmutableName );
+        sb.Append( info.ImmutableName ).Append( info.TypeParameters );
         sb.Append( " : " );
         if( info.BaseImmutableTypes.Length == 0 )
         {
@@ -118,7 +119,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         }
 
         sb.Append( "    new " );
-        sb.Append( info.OriginalName );
+        sb.Append( info.OriginalName ).Append( info.TypeArguments );
         sb.AppendLine( " ToMutable();" );
 
         sb.AppendLine( "}" );
@@ -130,10 +131,10 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         var sb = new StringBuilder();
         // No accessibility: the declarations of the Poco give it.
         sb.Append( "partial interface " );
-        sb.AppendLine( info.OriginalName );
+        sb.Append( info.OriginalName ).AppendLine( info.TypeParameters );
         sb.AppendLine( "{" );
         sb.Append( "    new " );
-        sb.Append( info.ImmutableName );
+        sb.Append( info.ImmutableName ).Append( info.TypeArguments );
         sb.AppendLine( " ToImmutable();" );
         sb.AppendLine( "}" );
         return Wrap( info, sb.ToString() );
@@ -166,8 +167,22 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         var kind = type.IsRecord
                     ? (type.TypeKind == TypeKind.Struct ? "record struct" : "record")
                     : type.TypeKind switch { TypeKind.Struct => "struct", TypeKind.Interface => "interface", _ => "class" };
-        return (type.IsStatic ? "static " : "") + (type.IsRefLikeType ? "ref " : "") + "partial " + kind + " " + type.Name;
+        return (type.IsStatic ? "static " : "") + (type.IsRefLikeType ? "ref " : "") + "partial " + kind + " " + type.Name
+               + GetTypeParameters( type, withVariance: true );
     }
+
+    // shortcut: the constraints of the type parameters are not repeated on the twin; add them when a generic Poco has some.
+    static string GetTypeParameters( INamedTypeSymbol type, bool withVariance )
+        => type.TypeParameters.Length == 0
+            ? ""
+            : "<" + string.Join( ", ", type.TypeParameters.Select( p => withVariance
+                                                                    ? p.Variance switch
+                                                                    {
+                                                                        VarianceKind.Out => "out " + p.Name,
+                                                                        VarianceKind.In => "in " + p.Name,
+                                                                        _ => p.Name
+                                                                    }
+                                                                    : p.Name ) ) + ">";
 
     // A block-scoped namespace: the generated code compiles in the C# version that a project pins (C# 8 and up).
     static string Wrap( PocoInfo info, string typeDeclaration )
@@ -187,17 +202,21 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         public readonly string Accessibility;
         public readonly string OriginalName;
         public readonly string ImmutableName;
+        public readonly string TypeParameters;
+        public readonly string TypeArguments;
         public readonly string? Namespace;
         public readonly ImmutableArray<string> ContainingTypes;
         public readonly ImmutableArray<PropertyInfo> Properties;
         public readonly ImmutableArray<string> BaseImmutableTypes;
 
-        public PocoInfo( string hintName, string accessibility, string originalName, string immutableName, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
+        public PocoInfo( string hintName, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
         {
             HintName = hintName;
             Accessibility = accessibility;
             OriginalName = originalName;
             ImmutableName = immutableName;
+            TypeParameters = typeParameters;
+            TypeArguments = typeArguments;
             Namespace = ns;
             ContainingTypes = containingTypes;
             Properties = properties;
@@ -209,6 +228,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             && Accessibility == other.Accessibility
             && OriginalName == other.OriginalName
             && ImmutableName == other.ImmutableName
+            && TypeParameters == other.TypeParameters
             && Namespace == other.Namespace
             && ContainingTypes.SequenceEqual( other.ContainingTypes )
             && BaseImmutableTypes.SequenceEqual( other.BaseImmutableTypes )

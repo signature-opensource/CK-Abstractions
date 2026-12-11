@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 
@@ -78,6 +79,12 @@ static class TypeMapper
             return sb.ToString();
         }
 
+        // IPoco reference: IFoo -> IImmutableFoo (fully qualified)
+        if( type is INamedTypeSymbol pocoType && IsIPoco( pocoType, wellKnown ) )
+        {
+            return MapPocoToImmutable( pocoType );
+        }
+
         // Handle named generic types
         if( type is INamedTypeSymbol namedType && namedType.IsGenericType )
         {
@@ -104,12 +111,6 @@ static class TypeMapper
                 sb.Append( '>' );
                 return sb.ToString();
             }
-        }
-
-        // IPoco reference: IFoo -> IImmutableFoo (fully qualified)
-        if( type is INamedTypeSymbol pocoType && IsIPoco( pocoType, wellKnown ) )
-        {
-            return MapPocoToImmutable( pocoType );
         }
 
         // Default: pass through
@@ -149,6 +150,9 @@ static class TypeMapper
                             : pocoType.ContainingNamespace.IsGlobalNamespace
                                 ? ""
                                 : pocoType.ContainingNamespace.ToDisplayString() + ".";
-        return container + GetImmutableName( pocoType.Name );
+        var name = container + GetImmutableName( pocoType.Name );
+        return pocoType.TypeArguments.Length == 0
+                ? name
+                : name + "<" + string.Join( ", ", pocoType.TypeArguments.Select( a => a.ToDisplayString( FullyQualifiedNoGlobal ) ) ) + ">";
     }
 }

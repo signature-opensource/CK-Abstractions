@@ -142,4 +142,26 @@ public class GeneratedCodeCompilesTests
             """ );
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
     }
+
+    [Test]
+    public void a_generic_Poco_gets_a_generic_twin()
+    {
+        var (diagnostics, _) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            namespace TestApp;
+            [CKTypeDefiner] public partial interface ICommandOf<out TResult> : IPoco { }
+            [CKTypeDefiner] public partial interface IBox<T> : IPoco { List<T> Items { get; } }
+            public partial interface IGetName : ICommandOf<string>, IBox<int> { int Id { get; set; } }
+            static class Use
+            {
+                static IImmutableGetName F( IGetName p ) => p.ToImmutable();
+                static IImmutableCommandOf<string> G( ICommandOf<string> p ) => p.ToImmutable();
+                static IImmutableCommandOf<object> Covariant( IImmutableCommandOf<string> p ) => p;
+                static IReadOnlyList<int> H( IImmutableGetName p ) => p.Items;
+                static ICommandOf<string> I( IImmutableCommandOf<string> p ) => p.ToMutable();
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+    }
 }
