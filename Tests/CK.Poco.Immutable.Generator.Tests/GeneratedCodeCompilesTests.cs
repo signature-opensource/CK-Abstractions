@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using NUnit.Framework;
 using Shouldly;
+using System;
 using System.Linq;
 
 namespace CK.Poco.Immutable.Generator.Tests;
@@ -48,6 +49,34 @@ public class GeneratedCodeCompilesTests
             }
             """ );
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+    }
+
+    [Test]
+    public void the_generated_code_uses_the_native_line_ending()
+    {
+        // A nested Poco with documentation: every part of the generated code (header, namespace, containing type, comments).
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( new CSharpParseOptions( LanguageVersion.Latest, DocumentationMode.Diagnose ), """
+            namespace TestApp;
+            /// <summary>A container.</summary>
+            public static partial class Outer
+            {
+                /// <summary>
+                /// A nested Poco.
+                /// </summary>
+                public partial interface INested : CK.Core.IPoco
+                {
+                    /// <summary>Gets or sets the value.</summary>
+                    int Value { get; set; }
+                }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        foreach( var s in generated )
+        {
+            var withoutNewLines = s.Replace( Environment.NewLine, "" );
+            withoutNewLines.ShouldNotContain( '\n' );
+            withoutNewLines.ShouldNotContain( '\r' );
+        }
     }
 
     [Test]
