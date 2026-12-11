@@ -91,13 +91,13 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             }
         }
 
-        return new PocoInfo( GetHintName( symbol ), symbol.Name, immutableName, ns, properties.ToImmutable(), baseImmutableTypes.ToImmutable() );
+        return new PocoInfo( GetHintName( symbol ), GetAccessibility( symbol ), symbol.Name, immutableName, ns, properties.ToImmutable(), baseImmutableTypes.ToImmutable() );
     }
 
     static string GenerateImmutableSource( PocoInfo info )
     {
         var sb = new StringBuilder();
-        sb.Append( "public interface " );
+        sb.Append( info.Accessibility ).Append( " interface " );
         sb.Append( info.ImmutableName );
         sb.Append( " : " );
         if( info.BaseImmutableTypes.Length == 0 )
@@ -135,7 +135,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
     static string GenerateToImmutablePartial( PocoInfo info )
     {
         var sb = new StringBuilder();
-        sb.Append( "public partial interface " );
+        // No accessibility: the declarations of the Poco give it.
+        sb.Append( "partial interface " );
         sb.AppendLine( info.OriginalName );
         sb.AppendLine( "{" );
         sb.Append( "    new " );
@@ -156,6 +157,16 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         return prefix + symbol.MetadataName;
     }
 
+    static string GetAccessibility( INamedTypeSymbol symbol ) => symbol.DeclaredAccessibility switch
+    {
+        Accessibility.Public => "public",
+        Accessibility.Protected => "protected",
+        Accessibility.ProtectedOrInternal => "protected internal",
+        Accessibility.ProtectedAndInternal => "private protected",
+        Accessibility.Private => "private",
+        _ => "internal"
+    };
+
     // A block-scoped namespace: the generated code compiles in the C# version that a project pins (C# 8 and up).
     static string Wrap( string? ns, string typeDeclaration )
         => ns == null
@@ -165,15 +176,17 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
     readonly struct PocoInfo : IEquatable<PocoInfo>
     {
         public readonly string HintName;
+        public readonly string Accessibility;
         public readonly string OriginalName;
         public readonly string ImmutableName;
         public readonly string? Namespace;
         public readonly ImmutableArray<PropertyInfo> Properties;
         public readonly ImmutableArray<string> BaseImmutableTypes;
 
-        public PocoInfo( string hintName, string originalName, string immutableName, string? ns, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
+        public PocoInfo( string hintName, string accessibility, string originalName, string immutableName, string? ns, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes )
         {
             HintName = hintName;
+            Accessibility = accessibility;
             OriginalName = originalName;
             ImmutableName = immutableName;
             Namespace = ns;
@@ -183,6 +196,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
         public bool Equals( PocoInfo other )
             => HintName == other.HintName
+            && Accessibility == other.Accessibility
             && OriginalName == other.OriginalName
             && ImmutableName == other.ImmutableName
             && Namespace == other.Namespace

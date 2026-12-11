@@ -66,4 +66,15 @@ public class GeneratedCodeCompilesTests
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
         generated.Count( s => s.Contains( "interface IImmutableSplit" ) ).ShouldBe( 1 );
     }
+
+    [Test]
+    public void an_internal_Poco_gets_an_internal_twin()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace TestApp;
+            internal partial interface IHidden : CK.Core.IPoco { int A { get; set; } }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        generated.ShouldContain( s => s.Contains( "internal interface IImmutableHidden" ) );
+    }
 }
