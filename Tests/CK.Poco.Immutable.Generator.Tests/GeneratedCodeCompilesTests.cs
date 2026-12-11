@@ -142,6 +142,40 @@ public class GeneratedCodeCompilesTests
     }
 
     [Test]
+    public void the_arrays_of_a_Poco_become_read_only_lists()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            namespace TestApp;
+            public partial interface ITag : IPoco { string Name { get; set; } }
+            public partial interface IArrays : IPoco
+            {
+                int[] Numbers { get; set; }
+                string?[] Names { get; set; }
+                ITag[] Tags { get; set; }
+                ITag?[]? MaybeTags { get; set; }
+                int[][] Matrix { get; set; }
+                List<int[]> Rows { get; }
+            }
+            static class Use
+            {
+                static IReadOnlyList<IImmutableTag> F( IImmutableArrays p ) => p.Tags;
+                static IReadOnlyList<IReadOnlyList<int>> G( IImmutableArrays p ) => p.Matrix;
+                static IReadOnlyList<int>? H( IImmutableArrays p ) => p.Rows.Count > 0 ? p.Rows[0] : null;
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableArrays" ) );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<int> Numbers { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<string?> Names { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<TestApp.IImmutableTag> Tags { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<TestApp.IImmutableTag?>? MaybeTags { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<int>> Matrix { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<int>> Rows { get; }" );
+    }
+
+    [Test]
     public void a_nested_Poco_gets_its_twin_in_the_same_type()
     {
         var (diagnostics, _) = GeneratorTestHelper.Compile( """
