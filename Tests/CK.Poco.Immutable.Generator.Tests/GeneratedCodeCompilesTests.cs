@@ -124,4 +124,22 @@ public class GeneratedCodeCompilesTests
         twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<int> AbstractList { get; }" );
         twin.ShouldContain( "System.Collections.Generic.IReadOnlyDictionary<string, int> AbstractMap { get; }" );
     }
+
+    [Test]
+    public void a_nested_Poco_gets_its_twin_in_the_same_type()
+    {
+        var (diagnostics, _) = GeneratorTestHelper.Compile( """
+            namespace TestApp;
+            public static partial class Outer
+            {
+                public partial interface INested : CK.Core.IPoco { int B { get; set; } }
+            }
+            static class Use
+            {
+                static Outer.IImmutableNested F( Outer.INested p ) => p.ToImmutable();
+                static Outer.INested G( Outer.IImmutableNested p ) => p.ToMutable();
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+    }
 }

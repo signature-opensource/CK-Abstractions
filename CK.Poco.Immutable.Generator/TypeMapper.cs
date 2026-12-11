@@ -139,14 +139,16 @@ static class TypeMapper
         }
     }
 
-    static string MapPocoToImmutable( INamedTypeSymbol pocoType )
+    /// <summary>
+    /// The fully qualified name of the immutable twin of a Poco: in its namespace, or in its containing type.
+    /// </summary>
+    public static string MapPocoToImmutable( INamedTypeSymbol pocoType )
     {
-        var ns = pocoType.ContainingNamespace.IsGlobalNamespace
-            ? null
-            : pocoType.ContainingNamespace.ToDisplayString();
-
-        var immutableName = GetImmutableName( pocoType.Name );
-
-        return ns != null ? ns + "." + immutableName : immutableName;
+        var container = pocoType.ContainingType != null
+                            ? pocoType.ContainingType.ToDisplayString( FullyQualifiedNoGlobal ) + "."
+                            : pocoType.ContainingNamespace.IsGlobalNamespace
+                                ? ""
+                                : pocoType.ContainingNamespace.ToDisplayString() + ".";
+        return container + GetImmutableName( pocoType.Name );
     }
 }
