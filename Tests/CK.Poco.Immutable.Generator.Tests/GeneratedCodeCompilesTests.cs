@@ -205,6 +205,26 @@ public class GeneratedCodeCompilesTests
     }
 
     [Test]
+    public void the_static_properties_of_a_Poco_are_not_on_its_twin()
+    {
+        // A static property is not a field of the Poco: copied as an instance property, TInput would be in an
+        // output position on the twin of a contravariant Poco (CS1961).
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            namespace TestApp;
+            public partial interface IInput<in TInput> : IPoco
+            {
+                static public TInput TInputType => default!;
+                int Count { get; set; }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableInput" ) );
+        twin.ShouldNotContain( "TInputType" );
+        twin.ShouldContain( "int Count { get; }" );
+    }
+
+    [Test]
     public void a_nested_Poco_gets_its_twin_in_the_same_type()
     {
         var (diagnostics, _) = GeneratorTestHelper.Compile( """

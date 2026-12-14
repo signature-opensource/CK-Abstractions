@@ -60,7 +60,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         var properties = ImmutableArray.CreateBuilder<PropertyInfo>();
         foreach( var member in symbol.GetMembers() )
         {
-            if( member is IPropertySymbol prop )
+            // A static property is not a field of the Poco.
+            if( member is IPropertySymbol prop && !prop.IsStatic )
             {
                 var typeName = TypeMapper.MapType( prop.Type, wk );
                 properties.Add( new PropertyInfo( prop.Name, typeName, GetDocumentation( prop, "    ", ct ) ) );
