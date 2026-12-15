@@ -56,6 +56,13 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         // Check if this interface implements CK.Core.IPoco (directly or transitively).
         if( !TypeMapper.IsIPoco( symbol, wk ) ) return null;
 
+        // The properties of the base Pocos are on their twins: a twin property with the same name hides one (new).
+        var inherited = symbol.AllInterfaces.Where( i => !SymbolEqualityComparer.Default.Equals( i, wk.IPoco ) && TypeMapper.IsIPoco( i, wk ) )
+                                            .SelectMany( i => i.GetMembers().OfType<IPropertySymbol>() )
+                                            .Where( p => !p.IsStatic )
+                                            .Select( p => p.Name )
+                                            .ToImmutableHashSet();
+
         // Collect declared properties.
         var properties = ImmutableArray.CreateBuilder<PropertyInfo>();
         foreach( var member in symbol.GetMembers() )
@@ -64,7 +71,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             if( member is IPropertySymbol prop && !prop.IsStatic )
             {
                 var typeName = TypeMapper.MapType( prop.Type, wk );
-                properties.Add( new PropertyInfo( prop.Name, typeName, GetDocumentation( prop, "    ", ct ) ) );
+                properties.Add( new PropertyInfo( prop.Name, typeName, GetDocumentation( prop, "    ", ct ), inherited.Contains( prop.Name ) ) );
             }
         }
 
@@ -120,7 +127,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         foreach( var prop in info.Properties )
         {
             sb.Append( prop.Documentation );
-            sb.Append( "    " );
+            sb.Append( prop.IsNew ? "    new " : "    " );
             sb.Append( prop.TypeDisplayName );
             sb.Append( ' ' );
             sb.Append( prop.Name );
@@ -293,16 +300,18 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         public readonly string Name;
         public readonly string TypeDisplayName;
         public readonly string Documentation;
+        public readonly bool IsNew;
 
-        public PropertyInfo( string name, string typeDisplayName, string documentation )
+        public PropertyInfo( string name, string typeDisplayName, string documentation, bool isNew )
         {
             Name = name;
             TypeDisplayName = typeDisplayName;
             Documentation = documentation;
+            IsNew = isNew;
         }
 
         public bool Equals( PropertyInfo other )
-            => Name == other.Name && TypeDisplayName == other.TypeDisplayName && Documentation == other.Documentation;
+            => Name == other.Name && TypeDisplayName == other.TypeDisplayName && Documentation == other.Documentation && IsNew == other.IsNew;
 
         public override bool Equals( object? obj ) => obj is PropertyInfo other && Equals( other );
         public override int GetHashCode() => Name?.GetHashCode() ?? 0;

@@ -225,6 +225,31 @@ public class GeneratedCodeCompilesTests
     }
 
     [Test]
+    public void a_twin_property_that_hides_an_inherited_one_is_new()
+    {
+        // Without new: CS0108. Hidden from a base of a base, with another type and with the same type; Other hides
+        // nothing (a needless new would be CS0109).
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            namespace TestApp;
+            public partial interface IItem : IPoco { string Name { get; set; } }
+            [CKTypeDefiner] public partial interface IBase : IPoco { IItem? Some { get; } int Count { get; } }
+            [CKTypeDefiner] public partial interface IMiddle : IBase { }
+            public partial interface IDerived : IMiddle
+            {
+                new IItem Some { get; set; }
+                new int Count { get; set; }
+                int Other { get; set; }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableDerived" ) );
+        twin.ShouldContain( "new TestApp.IImmutableItem Some { get; }" );
+        twin.ShouldContain( "new int Count { get; }" );
+        twin.ShouldContain( "    int Other { get; }" );
+    }
+
+    [Test]
     public void a_nested_Poco_gets_its_twin_in_the_same_type()
     {
         var (diagnostics, _) = GeneratorTestHelper.Compile( """
