@@ -250,6 +250,33 @@ public class GeneratedCodeCompilesTests
     }
 
     [Test]
+    public void IPoco_maps_to_IImmutablePoco()
+    {
+        // The read-only Poco holds read-only Pocos: typed IPoco, the twin's property would have to hand out a mutable copy.
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            namespace TestApp;
+            public partial interface IItem : IPoco { string Name { get; set; } }
+            [CKTypeDefiner] public partial interface IWithSome : IPoco
+            {
+                IPoco Some { get; }
+                IPoco? Maybe { get; set; }
+                IList<IPoco> Pocos { get; }
+                IDictionary<string, IPoco> Map { get; }
+            }
+            public partial interface IResolveSome : IWithSome { new IItem Some { get; set; } }
+            static class Use { static IImmutablePoco F( IImmutableResolveSome p ) => ((IImmutableWithSome)p).Some; }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableWithSome" ) );
+        twin.ShouldContain( "CK.Core.IImmutablePoco Some { get; }" );
+        twin.ShouldContain( "CK.Core.IImmutablePoco? Maybe { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<CK.Core.IImmutablePoco> Pocos { get; }" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyDictionary<string, CK.Core.IImmutablePoco> Map { get; }" );
+    }
+
+    [Test]
     public void a_nested_Poco_gets_its_twin_in_the_same_type()
     {
         var (diagnostics, _) = GeneratorTestHelper.Compile( """

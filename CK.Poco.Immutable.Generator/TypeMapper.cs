@@ -35,6 +35,7 @@ static class TypeMapper
     /// - List&lt;T&gt;, IList&lt;T&gt; and T[] -> IReadOnlyList&lt;T&gt;
     /// - HashSet&lt;T&gt; and ISet&lt;T&gt; -> IReadOnlySet&lt;T&gt;
     /// - Dictionary&lt;K,V&gt; and IDictionary&lt;K,V&gt; -> IReadOnlyDictionary&lt;K,V&gt;
+    /// - IPoco -> IImmutablePoco, a Poco IFoo -> IImmutableFoo
     /// - Everything else: pass through with fully qualified (no global::) format.
     /// Type arguments are recursively mapped.
     /// </summary>
@@ -78,6 +79,9 @@ static class TypeMapper
             sb.Append( ')' );
             return sb.ToString();
         }
+
+        // IPoco itself: the read-only Poco holds read-only Pocos.
+        if( SymbolEqualityComparer.Default.Equals( type, wellKnown.IPoco ) ) return "CK.Core.IImmutablePoco";
 
         // IPoco reference: IFoo -> IImmutableFoo (fully qualified)
         if( type is INamedTypeSymbol pocoType && IsIPoco( pocoType, wellKnown ) )
