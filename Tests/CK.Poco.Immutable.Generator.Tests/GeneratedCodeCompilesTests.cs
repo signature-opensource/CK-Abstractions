@@ -276,6 +276,57 @@ public class GeneratedCodeCompilesTests
         twin.ShouldContain( "System.Collections.Generic.IReadOnlyDictionary<string, CK.Core.IImmutablePoco> Map { get; }" );
     }
 
+    // [AutoImplementationClaim] is matched by its name (CK.StObj.Model declares it).
+    const string _claimAttribute = """
+        namespace CK.Core { [System.AttributeUsage( System.AttributeTargets.Property )] public sealed class AutoImplementationClaimAttribute : System.Attribute { } }
+        """;
+
+    [Test]
+    public void a_property_with_a_body_is_copied_onto_the_twin()
+    {
+        // The body reads the twin's properties: Items is an IReadOnlyList<IImmutableItem> there. The usings of the
+        // Poco's file come with it (FirstOrDefault and ToArray need System.Linq).
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            using System.Linq;
+            namespace TestApp;
+            public partial interface IItem : IPoco { string Name { get; set; } }
+            public partial interface IOrder : IPoco
+            {
+                IList<IItem> Items { get; }
+                [AutoImplementationClaim] int Count => Items.Count;
+                [AutoImplementationClaim] IItem? First => Items.FirstOrDefault();
+                [AutoImplementationClaim] IReadOnlyList<IItem> View { get { return Items.ToArray(); } }
+            }
+            """, _claimAttribute );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        var twin = generated.Single( s => s.Contains( "interface IImmutableOrder" ) );
+        twin.ShouldContain( "int Count => Items.Count;" );
+        twin.ShouldContain( "TestApp.IImmutableItem? First => Items.FirstOrDefault();" );
+        twin.ShouldContain( "System.Collections.Generic.IReadOnlyList<TestApp.IImmutableItem> View { get { return Items.ToArray(); } }" );
+    }
+
+    [Test]
+    public void a_body_that_does_not_compile_on_the_twin_fails_the_build()
+    {
+        // Pick takes the mutable list and is not a member of the twin: the error is in the generated twin.
+        var (diagnostics, _) = GeneratorTestHelper.Compile( """
+            using CK.Core;
+            using System.Collections.Generic;
+            namespace TestApp;
+            public partial interface IItem : IPoco { string Name { get; set; } }
+            public partial interface IOrder : IPoco
+            {
+                IList<IItem> Items { get; }
+                [AutoImplementationClaim] IItem? Best => Pick( Items );
+                static IItem? Pick( IList<IItem> items ) => items.Count > 0 ? items[0] : null;
+            }
+            """, _claimAttribute );
+        diagnostics.ShouldContain( d => d.Severity == DiagnosticSeverity.Error
+                                        && d.Location.SourceTree!.FilePath.EndsWith( "IOrder.Immutable.g.cs" ), string.Join( '\n', diagnostics ) );
+    }
+
     [Test]
     public void a_nested_Poco_gets_its_twin_in_the_same_type()
     {

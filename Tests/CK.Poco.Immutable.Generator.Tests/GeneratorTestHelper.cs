@@ -26,6 +26,7 @@ public static class GeneratorTestHelper
         var runtimeDir = System.IO.Path.GetDirectoryName( typeof( object ).Assembly.Location )!;
         refs.Add( MetadataReference.CreateFromFile( System.IO.Path.Combine( runtimeDir, "System.Runtime.dll" ) ) );
         refs.Add( MetadataReference.CreateFromFile( System.IO.Path.Combine( runtimeDir, "System.Collections.dll" ) ) );
+        refs.Add( MetadataReference.CreateFromFile( System.IO.Path.Combine( runtimeDir, "System.Linq.dll" ) ) );
         _baseReferences = refs.ToArray();
     }
 
