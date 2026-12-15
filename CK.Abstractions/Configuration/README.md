@@ -201,6 +201,7 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurationSectionKinds]` | The section kinds of a model: the property that receives the keys it doesn't describe (its slots), the sections of the configurable types whose parent section kind is one of them. |
 | `[ConfigurationEntries]` | The entries of a model: the property that receives the keys it doesn't describe, each one an instance of the model of its dictionary. |
 | `[ConfigurationNoDefaults]` | A property of a model read on its own section only: a value in a `"Defaults"` above it is an error. |
+| `[ConfigurationRequired]` | A property of a model required in the configuration, like a C# `required` one, without the C# rule on its creation: for a model that the engine creates before it receives its values (a configurable real object). |
 | `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a section kind (the kinds that the builder contributors declare). |
 | `[ConfigurationDevDefault]` | The template of the development default of a secret (a `ConfigurationSecretValue` property): the builder of the development writes it for a handle that has none. |
 | `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a section kind) on a configurable package or, for the anchors themselves, on an assembly. |

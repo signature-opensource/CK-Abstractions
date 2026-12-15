@@ -16,8 +16,9 @@ namespace CK.Core;
 /// Like any development default, it must be a known, risk-free value (an Integrated Security connection string to a
 /// local server): it is in clear in the code.
 /// <code>
+/// [ConfigurationRequired]
 /// [ConfigurationDevDefault( "Server=.;Database={Domain}_{AppContext};Integrated Security=True;TrustServerCertificate=true" )]
-/// public ConfigurationSecretValue? DefaultDatabaseConnectionString { get; init; }
+/// public ConfigurationSecretValue DefaultDatabaseConnectionString { get; init; }
 /// </code>
 /// </para>
 /// </summary>
