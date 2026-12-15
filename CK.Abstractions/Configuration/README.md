@@ -175,7 +175,14 @@ development): see
 [`ConfigurationSecret`](ConfigurationSecret.cs). A handle may have a development default,
 `{ "$SECRET": "<Name>", "$DEV_DEFAULT": "<value>" }`: a known, risk-free value (a public test secret, an Integrated
 Security connection string) that the development uses when no source gives the secret, so that a fresh clone runs
-without its `#Dev/Secrets.json`. A deployment never uses it: the secret stays required there.
+without its `#Dev/Secrets.json`. A deployment never uses it: the secret stays required there. A property may declare
+its template ([`[ConfigurationDevDefault]`](ConfigurationDevDefaultAttribute.cs), with `{Domain}`, `{AppContext}`,
+`{App}` and `{Entry}`): the builder of the development writes it for a handle that has none.
+
+In the configuration of a solution, a handle's name is usually automatic, `{ "$SECRET": "(auto)" }`: the builder
+replaces it by the environment, the domain and the path of the property (`Dev:Sample:Auth3:Control:SqlServer:...`,
+unique on a machine); a chosen name shares a secret. The code decides whether a secret may be missing: the builder writes
+`"$SECRET?"` for a nullable property, so a solution's configuration writes `"$SECRET"` only, never a plain value.
 
 A model may validate what its types can't say: `IConfigurationModel.Validate` does nothing by default, an implementation
 receives an [`IConfigurationValidationContext`](../ConfigurationModel/IConfigurationValidationContext.cs) (the `Path` of
@@ -195,6 +202,7 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurationEntries]` | The entries of a model: the property that receives the keys it doesn't describe, each one an instance of the model of its dictionary. |
 | `[ConfigurationNoDefaults]` | A property of a model read on its own section only: a value in a `"Defaults"` above it is an error. |
 | `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a section kind (the kinds that the builder contributors declare). |
+| `[ConfigurationDevDefault]` | The template of the development default of a secret (a `ConfigurationSecretValue` property): the builder of the development writes it for a handle that has none. |
 | `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a section kind) on a configurable package or, for the anchors themselves, on an assembly. |
 | `[assembly: CentralConfigurationKey]` | A root key of the central configuration that an engine reads. |
 | `[assembly: ConfigurationHostSection]` | A section of the host's configuration (a root key of an App) that the code of the assembly reads: free JSON, described by a JSON Schema (`SchemaUri`), or by a model (`ConfigurationHostSection<TModel>`). |

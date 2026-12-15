@@ -36,7 +36,17 @@ namespace CK.Core;
 /// an Integrated Security connection string) that the development uses when no source gives the secret, so that a fresh
 /// clone runs without its "#Dev/Secrets.json". It is used where this file is read only (the development host and the
 /// development build); a deployment never uses it (the secret stays required) and its build removes it from what it
-/// writes. Never a real secret: it is in clear in a committed file.
+/// writes. Never a real secret: it is in clear in a committed file. A <see cref="ConfigurationSecretValue"/> property may
+/// declare a template of it (<see cref="ConfigurationDevDefaultAttribute"/>): the builder writes it for a handle that has
+/// none.
+/// </para>
+/// <para>
+/// In the configuration of a solution, the name of a handle is usually automatic (<see cref="AutoName"/>,
+/// <c>{ "$SECRET": "(auto)" }</c>): the builder replaces it by the name that <see cref="TryGetAutomaticName"/> derives from
+/// the environment, the domain and the path of the property, unique on a machine. A chosen name shares a secret between
+/// properties. Whether a secret may be missing is the code's decision, not the configuration's: the builder writes the
+/// optional handle for a nullable property (<c>ConfigurationSecretValue?</c>), the required one otherwise; a solution's
+/// configuration writes <see cref="HandleKey"/> only.
 /// </para>
 /// </summary>
 public static class ConfigurationSecret
@@ -56,6 +66,12 @@ public static class ConfigurationSecret
     /// The lowest priority: any source that gives the secret wins.
     /// </summary>
     public const string DevDefaultKey = "$DEV_DEFAULT";
+
+    /// <summary>
+    /// The automatic name of a handle: <c>{ "$SECRET": "(auto)" }</c>. It is not a valid name: the builder replaces it by
+    /// the name that <see cref="TryGetAutomaticName"/> derives from the place of the handle.
+    /// </summary>
+    public const string AutoName = "(auto)";
 
     /// <summary>
     /// The configuration section that holds the values of the secrets, by name.
@@ -85,6 +101,72 @@ public static class ConfigurationSecret
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// Gets whether a name of handle is the automatic one (<see cref="AutoName"/>, case insensitive).
+    /// </summary>
+    /// <param name="name">The name of the handle.</param>
+    /// <returns>True when the name is <see cref="AutoName"/>.</returns>
+    public static bool IsAutoName( [NotNullWhen( true )] string? name ) => string.Equals( name, AutoName, StringComparison.OrdinalIgnoreCase );
+
+    /// <summary>
+    /// Gets the automatic name of a secret (<see cref="AutoName"/>): the environment, the parts of the domain, then the
+    /// path of the property in the configuration of the solution without its first "AppContexts":
+    /// <c>"Dev:Sample:Auth3:Control:SqlServer:Databases:histoDB:ConnectionString"</c>. The environment comes first: the
+    /// secrets of an environment share a prefix (what its vault holds). A '$' is dropped (the name of an App), another
+    /// character that a name can't hold becomes '_'.
+    /// </summary>
+    /// <param name="environment">The environment ("Dev" for the development, "Production", "Staging"...).</param>
+    /// <param name="domain">The domain ('/' separated: "Sample/Auth3"), null when there is none.</param>
+    /// <param name="path">The path of the property in the configuration of the solution (':' separated).</param>
+    /// <param name="name">The automatic name.</param>
+    /// <returns>True on success, false when the parts give no valid name (an empty part).</returns>
+    public static bool TryGetAutomaticName( string environment, string? domain, string path, [NotNullWhen( true )] out string? name )
+    {
+        var parts = new List<string> { environment };
+        if( !string.IsNullOrEmpty( domain ) ) parts.AddRange( domain.Split( '/' ) );
+        var segments = path.Split( ':' );
+        int start = segments.Length > 1 && segments[0].Equals( "AppContexts", StringComparison.OrdinalIgnoreCase ) ? 1 : 0;
+        for( int i = start; i < segments.Length; ++i ) parts.Add( segments[i] );
+        var b = new System.Text.StringBuilder();
+        foreach( var p in parts )
+        {
+            if( b.Length > 0 ) b.Append( ':' );
+            foreach( var c in p )
+            {
+                if( c == '$' ) continue;
+                b.Append( char.IsAsciiLetterOrDigit( c ) || c == '_' || c == '-' ? c : '_' );
+            }
+        }
+        name = b.ToString();
+        if( IsValidName( name ) ) return true;
+        name = null;
+        return false;
+    }
+
+    /// <summary>
+    /// Expands a template of development default (<see cref="ConfigurationDevDefaultAttribute"/>): <c>{Domain}</c> (its '/'
+    /// become '_'), <c>{AppContext}</c>, <c>{App}</c> (without its '$') and <c>{Entry}</c> (the key of the dictionary entry
+    /// that holds the property), case insensitive. A placeholder without value and any other <c>{...}</c> are left as is: the
+    /// placeholders of a template of the configuration (<c>{Name}</c>, <c>{Index}</c>) are replaced when it is instantiated.
+    /// </summary>
+    /// <param name="template">The template.</param>
+    /// <param name="domain">The domain ('/' separated), if any.</param>
+    /// <param name="appContext">The name of the AppContext, if any.</param>
+    /// <param name="app">The name of the App, if any.</param>
+    /// <param name="entry">The key of the dictionary entry that holds the property, if any.</param>
+    /// <returns>The expanded value.</returns>
+    public static string ExpandDevDefault( string template, string? domain, string? appContext, string? app, string? entry )
+    {
+        var r = template;
+        if( domain != null ) r = Replace( r, "{Domain}", domain.Replace( '/', '_' ) );
+        if( appContext != null ) r = Replace( r, "{AppContext}", appContext );
+        if( app != null ) r = Replace( r, "{App}", app.Replace( "$", "" ) );
+        if( entry != null ) r = Replace( r, "{Entry}", entry );
+        return r;
+
+        static string Replace( string s, string placeholder, string value ) => s.Replace( placeholder, value, StringComparison.OrdinalIgnoreCase );
     }
 
     /// <summary>
