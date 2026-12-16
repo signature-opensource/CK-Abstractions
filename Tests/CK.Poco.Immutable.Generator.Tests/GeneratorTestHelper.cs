@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using System.Collections.Immutable;
+using Shouldly;
 
 namespace CK.Poco.Immutable.Generator.Tests;
 
@@ -62,11 +63,38 @@ public static class GeneratorTestHelper
     /// </summary>
     /// <returns>The generator's diagnostics, the generated sources and the compilation that contains them.</returns>
     public static (ImmutableArray<Diagnostic> Diagnostics, string[] GeneratedSources, Compilation Output) Run( CSharpParseOptions parseOptions, params string[] sources )
+        => Run( parseOptions, "TestAssembly", [], sources );
+
+    /// <summary>
+    /// Runs the generator on a library, compiles it and returns a reference to its image: the generated code is in it.
+    /// </summary>
+    public static MetadataReference CompileLibrary( string assemblyName, string source )
+    {
+        var (diagnostics, _, output) = Run( new CSharpParseOptions( LanguageVersion.Latest ), assemblyName, [], source );
+        diagnostics.ShouldBeEmpty();
+        using var stream = new System.IO.MemoryStream();
+        var result = output.Emit( stream );
+        result.Diagnostics.Where( d => d.Severity >= DiagnosticSeverity.Warning ).ShouldBeEmpty();
+        result.Success.ShouldBeTrue();
+        return MetadataReference.CreateFromImage( stream.ToArray() );
+    }
+
+    /// <summary>
+    /// Like <see cref="Compile(string[])"/>, with references to libraries (see <see cref="CompileLibrary"/>).
+    /// </summary>
+    public static (Diagnostic[] Diagnostics, string[] GeneratedSources) Compile( MetadataReference[] references, params string[] sources )
+    {
+        var (diagnostics, generated, output) = Run( new CSharpParseOptions( LanguageVersion.Latest ), "TestAssembly", references, sources );
+        var all = diagnostics.Concat( output.GetDiagnostics().Where( d => d.Severity >= DiagnosticSeverity.Warning ) ).ToArray();
+        return (all, generated);
+    }
+
+    static (ImmutableArray<Diagnostic> Diagnostics, string[] GeneratedSources, Compilation Output) Run( CSharpParseOptions parseOptions, string assemblyName, MetadataReference[] references, params string[] sources )
     {
         var compilation = CSharpCompilation.Create(
-            "TestAssembly",
+            assemblyName,
             sources.Select( s => CSharpSyntaxTree.ParseText( s, parseOptions ) ),
-            _baseReferences,
+            _baseReferences.Concat( references ),
             new CSharpCompilationOptions( OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable ) );
 
         var generator = new ImmutablePocoGenerator();

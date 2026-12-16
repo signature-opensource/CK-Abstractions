@@ -34,6 +34,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             if( info is null ) return;
             spc.AddSource( info.Value.HintName + ".Immutable.g.cs", GenerateImmutableSource( info.Value ) );
             spc.AddSource( info.Value.HintName + ".ToImmutable.g.cs", GenerateToImmutablePartial( info.Value ) );
+            foreach( var d in info.Value.Diagnostics ) spc.ReportDiagnostic( d.ToDiagnostic() );
         } );
 
         // Step 3: the twins of the records of this assembly. A record gets one when a Poco reaches it, when it has
@@ -56,6 +57,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             }
         } );
         context.RegisterSourceOutput( forced.SelectMany( static ( s, _ ) => s.Diagnostics ), static ( spc, d ) => spc.ReportDiagnostic( d.ToDiagnostic() ) );
+        context.RegisterSourceOutput( registered.SelectMany( static ( s, _ ) => s.Diagnostics ), static ( spc, d ) => spc.ReportDiagnostic( d.ToDiagnostic() ) );
     }
 
     // A [GenerateImmutable] record: its twin and the twins its members need, or a warning when it needs none.
@@ -71,8 +73,9 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
                                                                              record.ToDisplayString( TypeMapper.FullyQualifiedNoGlobal ) ) ) );
         }
         var found = new Dictionary<string, RecordInfo>();
-        CollectRecords( record, wk.Value, record.ContainingAssembly, found, ct );
-        return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), ImmutableArray<DiagnosticInfo>.Empty );
+        var diagnostics = new List<DiagnosticInfo>();
+        CollectRecords( record, wk.Value, record.Locations.FirstOrDefault(), found, diagnostics, ct );
+        return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
     }
 
     // The records of this assembly that the RegisterPocoType attributes (and their specializations) of a type reach.
@@ -81,14 +84,18 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         var wk = WellKnownSymbols.TryCreate( ctx.SemanticModel.Compilation );
         if( wk is null || ctx.SemanticModel.GetDeclaredSymbol( ctx.Node, ct ) is not INamedTypeSymbol symbol ) return default;
         var found = new Dictionary<string, RecordInfo>();
+        var diagnostics = new List<DiagnosticInfo>();
         foreach( var a in symbol.GetAttributes() )
         {
+            // The attributes of the other declarations of a partial type are handled with them.
+            var syntax = a.ApplicationSyntaxReference;
+            if( syntax == null || syntax.SyntaxTree != ctx.Node.SyntaxTree || !ctx.Node.Span.Contains( syntax.Span ) ) continue;
             if( a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is ITypeSymbol t && IsRegisterPocoType( a.AttributeClass ) )
             {
-                CollectRecords( t, wk.Value, symbol.ContainingAssembly, found, ct );
+                CollectRecords( t, wk.Value, syntax.GetSyntax( ct ).GetLocation(), found, diagnostics, ct );
             }
         }
-        return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), ImmutableArray<DiagnosticInfo>.Empty );
+        return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
 
         static bool IsRegisterPocoType( INamedTypeSymbol? c )
         {
@@ -130,6 +137,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         // Collect declared properties.
         var properties = ImmutableArray.CreateBuilder<PropertyInfo>();
         var records = new Dictionary<string, RecordInfo>();
+        var diagnostics = new List<DiagnosticInfo>();
         var usings = ImmutableHashSet.CreateBuilder<string>();
         var namespaceUsings = ImmutableHashSet.CreateBuilder<string>();
         foreach( var member in symbol.GetMembers() )
@@ -138,7 +146,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             if( member is IPropertySymbol prop && !prop.IsStatic )
             {
                 var typeName = TypeMapper.MapType( prop.Type, wk );
-                CollectRecords( prop.Type, wk, symbol.ContainingAssembly, records, ct );
+                CollectRecords( prop.Type, wk, prop.Locations.FirstOrDefault(), records, diagnostics, ct );
                 // A default implemented property: its body is copied onto the twin, where it reads the twin's properties,
                 // with the usings of its file. A body that doesn't compile against the twin's types fails the build.
                 string? body = null;
@@ -167,7 +175,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             {
                 baseImmutableTypes.Add( TypeMapper.MapPocoToImmutable( directBase ) );
                 // The type arguments of a generic Poco base are Poco types (a command's result type for instance).
-                foreach( var t in directBase.TypeArguments ) CollectRecords( t, wk, symbol.ContainingAssembly, records, ct );
+                foreach( var t in directBase.TypeArguments ) CollectRecords( t, wk, symbol.Locations.FirstOrDefault(), records, diagnostics, ct );
             }
         }
 
@@ -177,30 +185,40 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
                              GetTypeParameters( symbol, withVariance: true ), GetTypeParameters( symbol, withVariance: false ), ns,
                              containingTypes, properties.ToImmutable(), baseImmutableTypes.ToImmutable(),
                              usings.OrderBy( u => u ).ToImmutableArray(), namespaceUsings.OrderBy( u => u ).ToImmutableArray(),
-                             records.Values.OrderBy( r => r.HintName ).ToImmutableArray() );
+                             records.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
     }
 
     // The records of this assembly that need a twin and that this type reaches: through nullable, arrays, type
-    // arguments, tuple elements and the members of the records it finds.
-    static void CollectRecords( ITypeSymbol type, WellKnownSymbols wk, IAssemblySymbol assembly, Dictionary<string, RecordInfo> found, CancellationToken ct )
+    // arguments, tuple elements and the members of the records it finds. A record of another assembly that needs a
+    // twin and has none is an error, at the location of its use.
+    static void CollectRecords( ITypeSymbol type, WellKnownSymbols wk, Location? location, Dictionary<string, RecordInfo> found, List<DiagnosticInfo> diagnostics, CancellationToken ct )
     {
         if( type is IArrayTypeSymbol a )
         {
-            CollectRecords( a.ElementType, wk, assembly, found, ct );
+            CollectRecords( a.ElementType, wk, location, found, diagnostics, ct );
             return;
         }
         if( type is not INamedTypeSymbol n ) return;
         if( n.IsTupleType )
         {
-            foreach( var e in n.TupleElements ) CollectRecords( e.Type, wk, assembly, found, ct );
+            foreach( var e in n.TupleElements ) CollectRecords( e.Type, wk, location, found, diagnostics, ct );
             return;
         }
         if( n.IsGenericType )
         {
-            foreach( var t in n.TypeArguments ) CollectRecords( t, wk, assembly, found, ct );
+            foreach( var t in n.TypeArguments ) CollectRecords( t, wk, location, found, diagnostics, ct );
             return;
         }
-        if( !SymbolEqualityComparer.Default.Equals( n.ContainingAssembly, assembly ) || !RecordTwins.NeedsTwin( n, wk ) ) return;
+        if( !RecordTwins.NeedsTwin( n, wk ) ) return;
+        if( !SymbolEqualityComparer.Default.Equals( n.ContainingAssembly, wk.Assembly ) )
+        {
+            if( !RecordTwins.HasTwin( n, wk ) )
+            {
+                diagnostics.Add( new DiagnosticInfo( Diagnostics.MissingRecordTwin, location,
+                                                     n.ToDisplayString( TypeMapper.FullyQualifiedNoGlobal ), n.ContainingAssembly.Name ) );
+            }
+            return;
+        }
         var hintName = GetHintName( n );
         if( found.ContainsKey( hintName ) ) return;
         var members = ImmutableArray.CreateBuilder<PropertyInfo>();
@@ -210,7 +228,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         {
             var t = RecordTwins.GetMemberType( m );
             members.Add( new PropertyInfo( m.Name, TypeMapper.MapType( t, wk ), GetDocumentation( m, "    ", ct ), false, null ) );
-            CollectRecords( t, wk, assembly, found, ct );
+            CollectRecords( t, wk, m.Locations.FirstOrDefault(), found, diagnostics, ct );
         }
         found[hintName] = new RecordInfo( hintName, GetDocumentation( n, "", ct ), GetAccessibility( n ), "Immutable" + n.Name,
                                           n.ContainingNamespace.IsGlobalNamespace ? null : n.ContainingNamespace.ToDisplayString(),
@@ -440,8 +458,9 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         public readonly ImmutableArray<string> Usings;
         public readonly ImmutableArray<string> NamespaceUsings;
         public readonly ImmutableArray<RecordInfo> Records;
+        public readonly ImmutableArray<DiagnosticInfo> Diagnostics;
 
-        public PocoInfo( string hintName, string documentation, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes, ImmutableArray<string> usings, ImmutableArray<string> namespaceUsings, ImmutableArray<RecordInfo> records )
+        public PocoInfo( string hintName, string documentation, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes, ImmutableArray<string> usings, ImmutableArray<string> namespaceUsings, ImmutableArray<RecordInfo> records, ImmutableArray<DiagnosticInfo> diagnostics )
         {
             HintName = hintName;
             Documentation = documentation;
@@ -457,6 +476,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             Usings = usings;
             NamespaceUsings = namespaceUsings;
             Records = records;
+            Diagnostics = diagnostics;
         }
 
         public bool Equals( PocoInfo other )
@@ -472,7 +492,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             && Usings.SequenceEqual( other.Usings )
             && NamespaceUsings.SequenceEqual( other.NamespaceUsings )
             && Properties.SequenceEqual( other.Properties )
-            && Records.SequenceEqual( other.Records );
+            && Records.SequenceEqual( other.Records )
+            && Diagnostics.SequenceEqual( other.Diagnostics );
 
         public override bool Equals( object? obj ) => obj is PocoInfo other && Equals( other );
         public override int GetHashCode() => (ImmutableName?.GetHashCode() ?? 0) ^ BaseImmutableTypes.Length;

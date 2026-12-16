@@ -30,6 +30,18 @@ static class RecordTwins
     }
 
     /// <summary>
+    /// Whether the twin of this record that needs one is generated here or exists in the record's assembly. When it doesn't,
+    /// the record keeps its type (and the generator reports CKIMM001).
+    /// </summary>
+    public static bool HasTwin( INamedTypeSymbol record, WellKnownSymbols wk )
+    {
+        if( SymbolEqualityComparer.Default.Equals( record.ContainingAssembly, wk.Assembly ) ) return true;
+        var name = "Immutable" + record.Name;
+        var candidates = record.ContainingType != null ? record.ContainingType.GetTypeMembers( name ) : record.ContainingNamespace.GetTypeMembers( name );
+        return candidates.Any( t => SymbolEqualityComparer.Default.Equals( t.ContainingAssembly, record.ContainingAssembly ) );
+    }
+
+    /// <summary>
     /// The members of a record, in the order of the type system: the public instance properties, then the public instance fields.
     /// </summary>
     public static IEnumerable<ISymbol> GetMembers( INamedTypeSymbol record )

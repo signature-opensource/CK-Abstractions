@@ -151,4 +151,56 @@ public class RecordTwinTests
         // The type argument of the base twin is the declared one: IImmutableGen<T> is the twin of IGen<T>.
         Source( generated, "interface IImmutableUse" ).ShouldContain( "TestApp.IImmutableGen<TestApp.Arg>" );
     }
+    [Test]
+    public void a_record_of_another_assembly_uses_its_twin()
+    {
+        var lib = GeneratorTestHelper.CompileLibrary( "Lib", """
+            namespace Lib;
+            public record struct LibRec( System.Collections.Generic.List<string> L );
+            public partial interface ILibPoco : CK.Core.IPoco { ref LibRec R { get; } }
+            """ );
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( [lib], """
+            namespace TestApp;
+            public partial interface IUser : CK.Core.IPoco { ref Lib.LibRec R2 { get; } }
+            """ );
+        diagnostics.ShouldBeEmpty();
+        Source( generated, "interface IImmutableUser" ).ShouldContain( "Lib.ImmutableLibRec R2 { get; }" );
+        generated.ShouldNotContain( s => s.Contains( "record struct ImmutableLibRec" ) );
+    }
+
+    [Test]
+    public void a_record_of_another_assembly_without_twin_is_an_error()
+    {
+        var lib = GeneratorTestHelper.CompileLibrary( "Lib2", """
+            namespace Lib2;
+            public record struct Bare( System.Collections.Generic.List<string> L );
+            """ );
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( [lib], """
+            namespace TestApp;
+            public partial interface IUser : CK.Core.IPoco { ref Lib2.Bare B { get; } }
+            """ );
+        var errors = diagnostics.Where( d => d.Severity == DiagnosticSeverity.Error ).ToArray();
+        errors.ShouldNotBeEmpty();
+        errors.ShouldAllBe( d => d.Id == "CKIMM001" );
+        var message = errors[0].GetMessage();
+        message.ShouldContain( "Lib2.Bare" );
+        message.ShouldContain( "'Lib2'" );
+        message.ShouldContain( "[GenerateImmutable]" );
+        Source( generated, "interface IImmutableUser" ).ShouldContain( "Lib2.Bare B { get; }" );
+    }
+
+    [Test]
+    public void GenerateImmutable_in_the_library_fixes_it()
+    {
+        var lib = GeneratorTestHelper.CompileLibrary( "Lib2", """
+            namespace Lib2;
+            [CK.Core.GenerateImmutable] public record struct Bare( System.Collections.Generic.List<string> L );
+            """ );
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( [lib], """
+            namespace TestApp;
+            public partial interface IUser : CK.Core.IPoco { ref Lib2.Bare B { get; } }
+            """ );
+        diagnostics.ShouldBeEmpty();
+        Source( generated, "interface IImmutableUser" ).ShouldContain( "Lib2.ImmutableBare B { get; }" );
+    }
 }

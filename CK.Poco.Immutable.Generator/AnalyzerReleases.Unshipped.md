@@ -5,4 +5,5 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
+CKIMM001 | CK.Poco.Immutable | Error | Diagnostics
 CKIMM002 | CK.Poco.Immutable | Warning | Diagnostics

@@ -9,6 +9,14 @@ namespace CK.Poco.Immutable.Generator;
 
 static class Diagnostics
 {
+    public static readonly DiagnosticDescriptor MissingRecordTwin = new DiagnosticDescriptor(
+        "CKIMM001",
+        "A record needs a read-only twin",
+        "Record '{0}' of assembly '{1}' needs a read-only twin and has none. Add [GenerateImmutable] to it in '{1}'.",
+        "CK.Poco.Immutable",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true );
+
     public static readonly DiagnosticDescriptor GenerateImmutableWithoutEffect = new DiagnosticDescriptor(
         "CKIMM002",
         "[GenerateImmutable] has no effect",

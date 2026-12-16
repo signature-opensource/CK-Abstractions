@@ -119,7 +119,7 @@ static class TypeMapper
         }
 
         // A named record that holds a Poco or a collection: its read-only twin.
-        if( type is INamedTypeSymbol record && RecordTwins.NeedsTwin( record, wellKnown ) )
+        if( type is INamedTypeSymbol record && RecordTwins.NeedsTwin( record, wellKnown ) && RecordTwins.HasTwin( record, wellKnown ) )
         {
             return RecordTwins.GetTwinName( record );
         }
