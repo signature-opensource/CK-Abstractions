@@ -36,6 +36,7 @@ static class TypeMapper
     /// - HashSet&lt;T&gt; and ISet&lt;T&gt; -> IReadOnlySet&lt;T&gt;
     /// - Dictionary&lt;K,V&gt; and IDictionary&lt;K,V&gt; -> IReadOnlyDictionary&lt;K,V&gt;
     /// - IPoco -> IImmutablePoco, a Poco IFoo -> IImmutableFoo
+    /// - A named record that holds a Poco or a collection -> its twin ImmutableX
     /// - Everything else: pass through with fully qualified (no global::) format.
     /// Type arguments are recursively mapped.
     /// </summary>
@@ -117,12 +118,18 @@ static class TypeMapper
             }
         }
 
+        // A named record that holds a Poco or a collection: its read-only twin.
+        if( type is INamedTypeSymbol record && RecordTwins.NeedsTwin( record, wellKnown ) )
+        {
+            return RecordTwins.GetTwinName( record );
+        }
+
         // Default: pass through
         return type.ToDisplayString( FullyQualifiedNoGlobal );
     }
 
     // The collections of the Poco type system: their read-only interface.
-    static string? GetReadOnlyCollectionName( INamedTypeSymbol type )
+    internal static string? GetReadOnlyCollectionName( INamedTypeSymbol type )
     {
         if( type.ContainingNamespace.ToDisplayString() != "System.Collections.Generic" ) return null;
         return type.MetadataName switch
