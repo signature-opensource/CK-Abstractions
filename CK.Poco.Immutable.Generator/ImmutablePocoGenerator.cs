@@ -36,15 +36,68 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             spc.AddSource( info.Value.HintName + ".ToImmutable.g.cs", GenerateToImmutablePartial( info.Value ) );
         } );
 
-        // Step 3: the twins of the records of this assembly that the Pocos reach, each one generated once.
-        var records = pocoInterfaces.SelectMany( static ( info, _ ) => info!.Value.Records ).Collect();
+        // Step 3: the twins of the records of this assembly. A record gets one when a Poco reaches it, when it has
+        // [GenerateImmutable] or when a RegisterPocoType attribute reaches it. Each twin is generated once.
+        var forced = context.SyntaxProvider.ForAttributeWithMetadataName(
+            "CK.Core.GenerateImmutableAttribute",
+            predicate: static ( node, _ ) => node is StructDeclarationSyntax or RecordDeclarationSyntax,
+            transform: static ( ctx, ct ) => GetForcedRecords( ctx, ct ) );
+        var registered = context.SyntaxProvider.CreateSyntaxProvider(
+            predicate: static ( node, _ ) => node is BaseTypeDeclarationSyntax { AttributeLists.Count: > 0 },
+            transform: static ( ctx, ct ) => GetRegisteredRecords( ctx, ct ) );
+        var records = pocoInterfaces.SelectMany( static ( info, _ ) => info!.Value.Records ).Collect()
+                                    .Combine( forced.SelectMany( static ( s, _ ) => s.Records ).Collect() )
+                                    .Combine( registered.SelectMany( static ( s, _ ) => s.Records ).Collect() );
         context.RegisterSourceOutput( records, static ( spc, all ) =>
         {
-            foreach( var r in all.GroupBy( r => r.HintName ).Select( g => g.First() ) )
+            foreach( var r in all.Left.Left.Concat( all.Left.Right ).Concat( all.Right ).GroupBy( r => r.HintName ).Select( g => g.First() ) )
             {
                 spc.AddSource( r.HintName + ".Immutable.g.cs", GenerateRecordSource( r ) );
             }
         } );
+        context.RegisterSourceOutput( forced.SelectMany( static ( s, _ ) => s.Diagnostics ), static ( spc, d ) => spc.ReportDiagnostic( d.ToDiagnostic() ) );
+    }
+
+    // A [GenerateImmutable] record: its twin and the twins its members need, or a warning when it needs none.
+    static RecordSet GetForcedRecords( GeneratorAttributeSyntaxContext ctx, CancellationToken ct )
+    {
+        var wk = WellKnownSymbols.TryCreate( ctx.SemanticModel.Compilation );
+        if( wk is null || ctx.TargetSymbol is not INamedTypeSymbol record ) return default;
+        if( !RecordTwins.NeedsTwin( record, wk.Value ) )
+        {
+            var location = ctx.Attributes[0].ApplicationSyntaxReference?.GetSyntax( ct ).GetLocation();
+            return new RecordSet( ImmutableArray<RecordInfo>.Empty,
+                                  ImmutableArray.Create( new DiagnosticInfo( Diagnostics.GenerateImmutableWithoutEffect, location,
+                                                                             record.ToDisplayString( TypeMapper.FullyQualifiedNoGlobal ) ) ) );
+        }
+        var found = new Dictionary<string, RecordInfo>();
+        CollectRecords( record, wk.Value, record.ContainingAssembly, found, ct );
+        return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), ImmutableArray<DiagnosticInfo>.Empty );
+    }
+
+    // The records of this assembly that the RegisterPocoType attributes (and their specializations) of a type reach.
+    static RecordSet GetRegisteredRecords( GeneratorSyntaxContext ctx, CancellationToken ct )
+    {
+        var wk = WellKnownSymbols.TryCreate( ctx.SemanticModel.Compilation );
+        if( wk is null || ctx.SemanticModel.GetDeclaredSymbol( ctx.Node, ct ) is not INamedTypeSymbol symbol ) return default;
+        var found = new Dictionary<string, RecordInfo>();
+        foreach( var a in symbol.GetAttributes() )
+        {
+            if( a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is ITypeSymbol t && IsRegisterPocoType( a.AttributeClass ) )
+            {
+                CollectRecords( t, wk.Value, symbol.ContainingAssembly, found, ct );
+            }
+        }
+        return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), ImmutableArray<DiagnosticInfo>.Empty );
+
+        static bool IsRegisterPocoType( INamedTypeSymbol? c )
+        {
+            for( ; c != null; c = c.BaseType )
+            {
+                if( c.ToDisplayString() == "CK.Core.RegisterPocoTypeAttribute" ) return true;
+            }
+            return false;
+        }
     }
 
     static PocoInfo? GetPocoInfo( GeneratorSyntaxContext ctx, CancellationToken ct )
@@ -110,7 +163,12 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         foreach( var directBase in symbol.Interfaces )
         {
             if( SymbolEqualityComparer.Default.Equals( directBase, wk.IPoco ) ) continue;
-            if( TypeMapper.IsIPoco( directBase, wk ) ) baseImmutableTypes.Add( TypeMapper.MapPocoToImmutable( directBase ) );
+            if( TypeMapper.IsIPoco( directBase, wk ) )
+            {
+                baseImmutableTypes.Add( TypeMapper.MapPocoToImmutable( directBase ) );
+                // The type arguments of a generic Poco base are Poco types (a command's result type for instance).
+                foreach( var t in directBase.TypeArguments ) CollectRecords( t, wk, symbol.ContainingAssembly, records, ct );
+            }
         }
 
         var containingTypes = GetContainingTypes( symbol );
@@ -418,6 +476,26 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
         public override bool Equals( object? obj ) => obj is PocoInfo other && Equals( other );
         public override int GetHashCode() => (ImmutableName?.GetHashCode() ?? 0) ^ BaseImmutableTypes.Length;
+    }
+
+    // Records and diagnostics of a provider (a default one is empty).
+    readonly struct RecordSet : IEquatable<RecordSet>
+    {
+        readonly ImmutableArray<RecordInfo> _records;
+        readonly ImmutableArray<DiagnosticInfo> _diagnostics;
+
+        public RecordSet( ImmutableArray<RecordInfo> records, ImmutableArray<DiagnosticInfo> diagnostics )
+        {
+            _records = records;
+            _diagnostics = diagnostics;
+        }
+
+        public ImmutableArray<RecordInfo> Records => _records.IsDefault ? ImmutableArray<RecordInfo>.Empty : _records;
+        public ImmutableArray<DiagnosticInfo> Diagnostics => _diagnostics.IsDefault ? ImmutableArray<DiagnosticInfo>.Empty : _diagnostics;
+
+        public bool Equals( RecordSet other ) => Records.SequenceEqual( other.Records ) && Diagnostics.SequenceEqual( other.Diagnostics );
+        public override bool Equals( object? obj ) => obj is RecordSet other && Equals( other );
+        public override int GetHashCode() => Records.Length ^ (Diagnostics.Length << 16);
     }
 
     // A record twin: its members are PropertyInfo without body.

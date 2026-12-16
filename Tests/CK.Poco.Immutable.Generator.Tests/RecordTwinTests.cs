@@ -97,4 +97,58 @@ public class RecordTwinTests
             SymbolEqualityComparer.Default.Equals( twin.ContainingType, original.ContainingType ).ShouldBeTrue( twinName );
         }
     }
+    [Test]
+    public void GenerateImmutable_forces_the_twin_of_an_unused_record()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace TestApp;
+            [CK.Core.GenerateImmutable] public record struct Alone( System.Collections.Generic.List<string> L );
+            """ );
+        diagnostics.ShouldBeEmpty();
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableAlone" ) );
+    }
+
+    [Test]
+    public void GenerateImmutable_without_effect_is_a_warning()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace TestApp;
+            [CK.Core.GenerateImmutable] public record struct Useless( int X );
+            """ );
+        var d = diagnostics.ShouldHaveSingleItem();
+        d.Id.ShouldBe( "CKIMM002" );
+        d.Severity.ShouldBe( DiagnosticSeverity.Warning );
+        d.GetMessage().ShouldContain( "TestApp.Useless" );
+        generated.ShouldNotContain( s => s.Contains( "ImmutableUseless" ) );
+    }
+
+    [Test]
+    public void a_record_registered_by_RegisterPocoType_gets_a_twin()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace TestApp;
+            public record struct Registered( System.Collections.Generic.List<string> L );
+            [CK.Core.RegisterPocoType( typeof( Registered ) )] public partial interface IHost : CK.Core.IPoco { }
+            public record struct Registered2( System.Collections.Generic.List<string> L );
+            [CK.Core.RegisterPocoType( typeof( Registered2 ) )] public class SomeClass { }
+            """ );
+        diagnostics.ShouldBeEmpty();
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered" ) );
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered2" ) );
+    }
+
+    [Test]
+    public void a_record_used_as_type_argument_of_a_generic_Poco_base_gets_a_twin()
+    {
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace TestApp;
+            public partial interface IGen<T> : CK.Core.IPoco { }
+            public record struct Arg( System.Collections.Generic.List<int> L );
+            public partial interface IUse : IGen<Arg> { }
+            """ );
+        diagnostics.ShouldBeEmpty();
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableArg" ) );
+        // The type argument of the base twin is the declared one: IImmutableGen<T> is the twin of IGen<T>.
+        Source( generated, "interface IImmutableUse" ).ShouldContain( "TestApp.IImmutableGen<TestApp.Arg>" );
+    }
 }
