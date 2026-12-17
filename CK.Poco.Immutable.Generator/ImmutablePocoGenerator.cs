@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -172,12 +173,18 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
         // The twins of the direct bases that are Pocos (IPoco itself excluded).
         var baseImmutableTypes = ImmutableArray.CreateBuilder<string>();
+        var genericBaseAttributes = ImmutableArray.CreateBuilder<string>();
         foreach( var directBase in symbol.Interfaces )
         {
             if( SymbolEqualityComparer.Default.Equals( directBase, wk.IPoco ) ) continue;
             if( TypeMapper.IsIPoco( directBase, wk ) )
             {
                 baseImmutableTypes.Add( TypeMapper.MapPocoToImmutable( directBase ) );
+                if( directBase.IsGenericType )
+                {
+                    var attribute = GetGenericBaseAttribute( directBase );
+                    if( attribute != null ) genericBaseAttributes.Add( attribute );
+                }
                 // The type arguments of a generic Poco base are Poco types (a command's result type for instance).
                 foreach( var t in directBase.TypeArguments ) CollectRecords( t, wk, symbol.Locations.FirstOrDefault(), records, diagnostics, ct );
             }
@@ -187,9 +194,103 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
 
         return new PocoInfo( GetHintName( symbol ), GetDocumentation( symbol, "", ct ), GetAccessibility( symbol ), symbol.Name, immutableName,
                              GetTypeParameters( symbol, withVariance: true ), GetTypeParameters( symbol, withVariance: false ), ns,
-                             containingTypes, properties.ToImmutable(), baseImmutableTypes.ToImmutable(),
+                             containingTypes, properties.ToImmutable(), baseImmutableTypes.ToImmutable(), genericBaseAttributes.ToImmutable(),
                              usings.OrderBy( u => u ).ToImmutableArray(), namespaceUsings.OrderBy( u => u ).ToImmutableArray(),
                              records.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
+    }
+
+    // The [PocoGenericBase] of a generic Poco base declared by a Poco interface: the nullability and the tuple names of
+    // its type arguments, as declared, that reflection can't read on the interface. Null (no attribute, the engine
+    // falls back on the bare types) when an argument holds a type parameter (typeof can't name it) or comes from a
+    // nullable disabled context.
+    static string? GetGenericBaseAttribute( INamedTypeSymbol genericBase )
+    {
+        var flags = new List<byte>();
+        var names = new List<string?>();
+        bool hasName = false;
+        foreach( var t in genericBase.TypeArguments )
+        {
+            if( !Describe( t, flags, names, ref hasName ) ) return null;
+        }
+        var b = new StringBuilder( "[global::CK.Core.PocoGenericBase( typeof( " )
+                    .Append( genericBase.ToDisplayString( _typeOfFormat ) )
+                    .Append( " ), new byte[] " );
+        AppendItems( b, flags.Select( f => f.ToString( CultureInfo.InvariantCulture ) ) );
+        b.Append( ", new string?[] " );
+        AppendItems( b, hasName ? names.Select( n => n == null ? "null" : $"\"{n}\"" ) : Enumerable.Empty<string>() );
+        return b.Append( " )]" ).ToString();
+
+        static void AppendItems( StringBuilder b, IEnumerable<string> items )
+        {
+            var text = string.Join( ", ", items );
+            b.Append( text.Length == 0 ? "{ }" : $"{{ {text} }}" );
+        }
+    }
+
+    // Fully qualified, without the "?" of the reference types and without tuple names: what typeof accepts.
+    static readonly SymbolDisplayFormat _typeOfFormat = SymbolDisplayFormat.FullyQualifiedFormat
+                                                            .AddMiscellaneousOptions( SymbolDisplayMiscellaneousOptions.ExpandValueTuple );
+
+    // The compiler's nullable flags (the format NullabilityInfoContext reads) and tuple element names of a type.
+    static bool Describe( ITypeSymbol t, List<byte> flags, List<string?> names, ref bool hasName )
+    {
+        switch( t )
+        {
+            case IArrayTypeSymbol a:
+                if( !AddReferenceFlag( a, flags ) ) return false;
+                return Describe( a.ElementType, flags, names, ref hasName );
+            case INamedTypeSymbol n when n.IsValueType:
+                if( n.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T )
+                {
+                    return Describe( n.TypeArguments[0], flags, names, ref hasName );
+                }
+                if( n.IsTupleType )
+                {
+                    // shortcut: a tuple of more than 7 elements (its Rest) gets no attribute, the engine falls back on the bare type.
+                    if( n.TupleElements.Length > 7 ) return false;
+                    flags.Add( 0 );
+                    foreach( var e in n.TupleElements )
+                    {
+                        bool named = e.IsExplicitlyNamedTupleElement;
+                        names.Add( named ? e.Name : null );
+                        hasName |= named;
+                    }
+                    foreach( var e in n.TupleElements )
+                    {
+                        if( !Describe( e.Type, flags, names, ref hasName ) ) return false;
+                    }
+                    return true;
+                }
+                if( !IsGeneric( n ) ) return true;
+                flags.Add( 0 );
+                return DescribeTypeArguments( n, flags, names, ref hasName );
+            case INamedTypeSymbol n:
+                if( !AddReferenceFlag( n, flags ) ) return false;
+                return DescribeTypeArguments( n, flags, names, ref hasName );
+            default:
+                // A type parameter (or anything typeof can't name).
+                return false;
+        }
+
+        static bool AddReferenceFlag( ITypeSymbol t, List<byte> flags )
+        {
+            if( t.NullableAnnotation == NullableAnnotation.None ) return false;
+            flags.Add( t.NullableAnnotation == NullableAnnotation.Annotated ? (byte)2 : (byte)1 );
+            return true;
+        }
+
+        static bool IsGeneric( INamedTypeSymbol n ) => n.IsGenericType || (n.ContainingType != null && IsGeneric( n.ContainingType ));
+
+        // The type arguments of the containing types first, as the compiler (and Type.GetGenericArguments) order them.
+        static bool DescribeTypeArguments( INamedTypeSymbol n, List<byte> flags, List<string?> names, ref bool hasName )
+        {
+            if( n.ContainingType != null && !DescribeTypeArguments( n.ContainingType, flags, names, ref hasName ) ) return false;
+            foreach( var a in n.TypeArguments )
+            {
+                if( !Describe( a, flags, names, ref hasName ) ) return false;
+            }
+            return true;
+        }
     }
 
     // The records of this assembly that need a twin and that this type reaches: through nullable, arrays, type
@@ -332,6 +433,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
     static string GenerateToImmutablePartial( PocoInfo info )
     {
         var sb = OpenFile( info );
+        foreach( var a in info.GenericBaseAttributes ) sb.AppendLine( a );
         // No accessibility: the declarations of the Poco give it.
         sb.Append( "partial interface " );
         sb.Append( info.OriginalName ).AppendLine( info.TypeParameters );
@@ -459,12 +561,13 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         public readonly ImmutableArray<string> ContainingTypes;
         public readonly ImmutableArray<PropertyInfo> Properties;
         public readonly ImmutableArray<string> BaseImmutableTypes;
+        public readonly ImmutableArray<string> GenericBaseAttributes;
         public readonly ImmutableArray<string> Usings;
         public readonly ImmutableArray<string> NamespaceUsings;
         public readonly ImmutableArray<RecordInfo> Records;
         public readonly ImmutableArray<DiagnosticInfo> Diagnostics;
 
-        public PocoInfo( string hintName, string documentation, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes, ImmutableArray<string> usings, ImmutableArray<string> namespaceUsings, ImmutableArray<RecordInfo> records, ImmutableArray<DiagnosticInfo> diagnostics )
+        public PocoInfo( string hintName, string documentation, string accessibility, string originalName, string immutableName, string typeParameters, string typeArguments, string? ns, ImmutableArray<string> containingTypes, ImmutableArray<PropertyInfo> properties, ImmutableArray<string> baseImmutableTypes, ImmutableArray<string> genericBaseAttributes, ImmutableArray<string> usings, ImmutableArray<string> namespaceUsings, ImmutableArray<RecordInfo> records, ImmutableArray<DiagnosticInfo> diagnostics )
         {
             HintName = hintName;
             Documentation = documentation;
@@ -477,6 +580,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             ContainingTypes = containingTypes;
             Properties = properties;
             BaseImmutableTypes = baseImmutableTypes;
+            GenericBaseAttributes = genericBaseAttributes;
             Usings = usings;
             NamespaceUsings = namespaceUsings;
             Records = records;
@@ -493,6 +597,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             && Namespace == other.Namespace
             && ContainingTypes.SequenceEqual( other.ContainingTypes )
             && BaseImmutableTypes.SequenceEqual( other.BaseImmutableTypes )
+            && GenericBaseAttributes.SequenceEqual( other.GenericBaseAttributes )
             && Usings.SequenceEqual( other.Usings )
             && NamespaceUsings.SequenceEqual( other.NamespaceUsings )
             && Properties.SequenceEqual( other.Properties )
