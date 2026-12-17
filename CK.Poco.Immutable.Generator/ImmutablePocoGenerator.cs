@@ -127,6 +127,10 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         // Check if this interface implements CK.Core.IPoco (directly or transitively).
         if( !TypeMapper.IsIPoco( symbol, wk ) ) return null;
 
+        // The engine's own interfaces ([StObjGen], in the G0.cs that a host compiles) are not Pocos of the developer:
+        // the engine's Poco classes implement them and have no twin for them.
+        if( symbol.GetAttributes().Any( a => a.AttributeClass?.ToDisplayString() == "CK.Core.StObjGenAttribute" ) ) return null;
+
         // The properties of the base Pocos are on their twins: a twin property with the same name hides one (new).
         var inherited = symbol.AllInterfaces.Where( i => !SymbolEqualityComparer.Default.Equals( i, wk.IPoco ) && TypeMapper.IsIPoco( i, wk ) )
                                             .SelectMany( i => i.GetMembers().OfType<IPropertySymbol>() )

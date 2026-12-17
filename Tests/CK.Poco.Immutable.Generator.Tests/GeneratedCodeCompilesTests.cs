@@ -366,4 +366,26 @@ public class GeneratedCodeCompilesTests
             """ );
         diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
     }
+    [Test]
+    public void an_interface_generated_by_the_engine_is_not_a_Poco()
+    {
+        // A host compiles its $StObjGen/G0.cs with this generator: the engine's helper interfaces there ([StObjGen],
+        // not always partial) extend Pocos, the engine's Poco classes implement them and have no twin to implement.
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( """
+            namespace CK.Core { [System.AttributeUsage( System.AttributeTargets.All )] public sealed class StObjGenAttribute : System.Attribute { } }
+            namespace TestApp
+            {
+                using CK.Core;
+                public partial interface ICmd : IPoco { int X { get; set; } }
+                [StObjGen]
+                interface ICmdExecutorImpl : ICmd
+                {
+                    int Twice() => X * 2;
+                }
+            }
+            """ );
+        diagnostics.ShouldBeEmpty( string.Join( '\n', diagnostics ) );
+        generated.ShouldNotContain( s => s.Contains( "ICmdExecutorImpl" ) );
+        generated.ShouldContain( s => s.Contains( "interface IImmutableCmd" ) );
+    }
 }
