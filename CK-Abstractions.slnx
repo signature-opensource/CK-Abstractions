@@ -11,6 +11,10 @@
     <File Path="NuGet.config" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/CK.Poco.Immutable.Generator.Tests/CK.Poco.Immutable.Generator.Tests.csproj" />
+  </Folder>
   <Project Path="CK.Abstractions/CK.Abstractions.csproj" />
+  <Project Path="CK.Poco.Immutable.Generator/CK.Poco.Immutable.Generator.csproj" />
   <Project Path="CK.ResourceSpace.Abstractions/CK.ResourceSpace.Abstractions.csproj" />
 </Solution>
