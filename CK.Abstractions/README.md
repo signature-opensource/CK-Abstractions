@@ -67,6 +67,20 @@ struct or an enum. And `[NullInvalid]` and `[EmptyInvalid]` constrain a **proper
 type that no IPoco reaches (a collection, a record...) in the Poco type system of the Apps that contain the decorated
 type. It can be specialized: the specialization keeps its engine implementation.
 
+A generic Poco definition (`ICommand<out TResult>` in CK.Cris) needs nothing more than its type parameters. What a
+Poco declares for them, `?` and tuple names at every level, reaches the engine through
+[`[PocoGenericBase]`](Core/Poco/Attributes/PocoGenericBaseAttribute.cs): the immutable Poco generator writes it on each
+Poco interface that extends a generic Poco, directly or through a generic base (with `IListQuery<T> : ICommand<List<T>>`,
+`IMyQuery : IListQuery<string>` declares `ICommand<List<string>>` too). It is not meant to be written by hand. The
+generator writes none, and the engine falls back on the runtime type (a nullable reference type at the root, not-null
+nested ones, no tuple names), when the argument:
+
+- contains a type parameter: `IListQuery<T>` declares nothing, so for `ICommand<List<string>>`, `IListQuery<string>`
+  seen as an abstract type gets the runtime `List<string>?`, while the Pocos that implement it get the declared
+  `List<string>`;
+- contains a tuple of more than 7 elements;
+- is written where nullable annotations are disabled.
+
 `[SealedPoco]` and `[VirtualPoco]` are declared but not yet supported.
 
 ## Automatic DI
