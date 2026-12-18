@@ -182,8 +182,13 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
                 baseImmutableTypes.Add( TypeMapper.MapPocoToImmutable( directBase ) );
                 if( directBase.IsGenericType )
                 {
-                    var attribute = GetGenericBaseAttribute( directBase );
-                    if( attribute != null ) genericBaseAttributes.Add( attribute );
+                    AddGenericBaseAttribute( directBase );
+                    // The generic Poco bases of a generic base (IListQuery<T> : ICmd<List<T>>) are declared here too: they
+                    // hold this interface's arguments (Roslyn substitutes them with their "?" and tuple names).
+                    foreach( var reached in directBase.AllInterfaces )
+                    {
+                        if( reached.IsGenericType && TypeMapper.IsIPoco( reached, wk ) ) AddGenericBaseAttribute( reached );
+                    }
                 }
                 // The type arguments of a generic Poco base are Poco types (a command's result type for instance).
                 foreach( var t in directBase.TypeArguments ) CollectRecords( t, wk, symbol.Locations.FirstOrDefault(), records, diagnostics, ct );
@@ -197,6 +202,12 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
                              containingTypes, properties.ToImmutable(), baseImmutableTypes.ToImmutable(), genericBaseAttributes.ToImmutable(),
                              usings.OrderBy( u => u ).ToImmutableArray(), namespaceUsings.OrderBy( u => u ).ToImmutableArray(),
                              records.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
+
+        void AddGenericBaseAttribute( INamedTypeSymbol genericBase )
+        {
+            var attribute = GetGenericBaseAttribute( genericBase );
+            if( attribute != null && !genericBaseAttributes.Contains( attribute ) ) genericBaseAttributes.Add( attribute );
+        }
     }
 
     // The [PocoGenericBase] of a generic Poco base declared by a Poco interface: the nullability and the tuple names of

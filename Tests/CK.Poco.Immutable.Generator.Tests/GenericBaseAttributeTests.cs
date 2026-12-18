@@ -78,6 +78,48 @@ public class GenericBaseAttributeTests
         Partial( generated, "IOld" ).ShouldNotContain( "PocoGenericBase" );
     }
 
+    [TestCase( "IListQuery<string>", "1, 1", "" )]
+    [TestCase( "IListQuery<string?>", "1, 2", "" )]
+    [TestCase( "INullListQuery<(int A, string? B)>", "2, 0, 2", "\"A\", \"B\"" )]
+    public void a_base_reached_through_an_intermediate_generic_base_is_described( string direct, string flags, string names )
+    {
+        var source = Source( "[CKTypeDefiner] public partial interface IListQuery<T> : ICmd<List<T>> { }",
+                             "[CKTypeDefiner] public partial interface INullListQuery<T> : ICmd<List<T>?> { }",
+                             $"public partial interface IX : {direct} {{ }}" );
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( source );
+        diagnostics.ShouldBeEmpty();
+        var lines = Partial( generated, "IX" ).Split( '\n' ).Where( l => l.Contains( "PocoGenericBase(" ) ).ToArray();
+        lines.Length.ShouldBe( 2 );
+        lines.Single( l => l.Contains( "typeof( global::TestApp.Outer.ICmd<" ) )
+             .ShouldContain( $"new byte[] {Items( flags )}, new string?[] {Items( names )} )]" );
+    }
+
+    [Test]
+    public void a_chain_of_intermediate_generic_bases_describes_every_base()
+    {
+        var source = Source( "[CKTypeDefiner] public partial interface IB<U> : ICmd<(U Item, int Count)> { }",
+                             "[CKTypeDefiner] public partial interface IA<T> : IB<List<T>> { }",
+                             "public partial interface IX : IA<string?> { }" );
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( source );
+        diagnostics.ShouldBeEmpty();
+        var lines = Partial( generated, "IX" ).Split( '\n' ).Where( l => l.Contains( "PocoGenericBase(" ) ).ToArray();
+        lines.Length.ShouldBe( 3 );
+        lines.Single( l => l.Contains( "typeof( global::TestApp.Outer.IA<" ) ).ShouldContain( "new byte[] { 2 }, new string?[] { } )]" );
+        lines.Single( l => l.Contains( "typeof( global::TestApp.Outer.IB<" ) ).ShouldContain( "new byte[] { 1, 2 }, new string?[] { } )]" );
+        lines.Single( l => l.Contains( "typeof( global::TestApp.Outer.ICmd<" ) )
+             .ShouldContain( "new byte[] { 0, 1, 2 }, new string?[] { \"Item\", \"Count\" } )]" );
+    }
+
+    [Test]
+    public void a_base_declared_directly_and_reached_through_an_intermediate_gives_one_attribute()
+    {
+        var source = Source( "[CKTypeDefiner] public partial interface IListQuery<T> : ICmd<List<T>> { }",
+                             "public partial interface IX : IListQuery<string>, ICmd<List<string>> { }" );
+        var (diagnostics, generated) = GeneratorTestHelper.Compile( source );
+        diagnostics.ShouldBeEmpty();
+        Partial( generated, "IX" ).Split( '\n' ).Count( l => l.Contains( "PocoGenericBase(" ) ).ShouldBe( 2 );
+    }
+
     [Test]
     public void the_output_compiles_in_CSharp_8()
     {
