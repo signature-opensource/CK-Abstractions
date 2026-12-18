@@ -7,10 +7,9 @@
     <IsPackable>false</IsPackable> <!-- packed via CK.Abstractions, not standalone -->
   </PropertyGroup>
   <ItemGroup>
-    <!-- shortcut: ckli build aligns this version with CK.CodeGen.Roslyn (the newest Roslyn), so the generator loads only in a compiler
-         at least that recent (SDK 10.0.4xx); decide before merging into dev/stable whether to pin an older Roslyn for older compilers,
-         or keep it and raise the SDK floor in the stack's common file .PublicStack/Common/global.json. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
+    <!-- The oldest compiler that runs the generator. CKli never aligns the references of a Roslyn component (IsRoslynComponent). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
