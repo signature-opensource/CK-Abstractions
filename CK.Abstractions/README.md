@@ -63,9 +63,9 @@ The [Poco attributes](Core/Poco/Attributes) work at two levels. `[PrimaryPoco]`,
 `[NotSerializable]` restrict what may be done with a **type** - an IPoco interface, but also a record
 struct or an enum. And `[NullInvalid]` and `[EmptyInvalid]` constrain a **property**'s value.
 
-`[RegisterPocoType( typeof( T ) )]` is an engine attribute (see "Reaching the engine side" below): it registers a
-type that no IPoco reaches (a collection, a record...) in the Poco type system of the Apps that contain the decorated
-type. It can be specialized: the specialization keeps its engine implementation.
+A type that no IPoco reaches (an enum, a record, a collection...) is registered in the Poco type system of the Apps
+that contain the decorated type by [`[AlsoRegisterType<T>]`](Core/README.md): a Poco
+compliant target is a Poco type.
 
 A generic Poco definition (`ICommand<out TResult>` in CK.Cris) needs nothing more than its type parameters. What a
 Poco declares for them, `?` and tuple names at every level, reaches the engine through

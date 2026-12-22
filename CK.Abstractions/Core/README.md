@@ -55,6 +55,14 @@ more other types must also be considered. It exists with 1 to 8 generic paramete
 (`[AlsoRegisterType<T1, T2, ..., T8>]`), can decorate a class, an interface, a struct or an enum and can
 be applied multiple times. An excluded target is an error.
 
+**A Poco compliant target is a Poco type:** CK.Poco.Engine registers it in the Poco type system of the App (an enum, a
+record, a collection, a basic type...), so `[AlsoRegisterType<UserMessageLevel>]` makes the enum a Poco type even when
+no `IPoco` uses it. The other targets (services, real objects) are not concerned.
+
+**`AlsoRegisterTypeAttribute<T>` can be specialized:** a specialization is an `[AlsoRegisterType]` whose target is its
+`T` (the type cache recognizes it by its base class). CK.TypeScript's `[RegisterTypeScriptType<T>]` is one: it adds the
+TypeScript settings of the type (its folder, its file name...).
+
 **On an attribute class, it brings its types wherever the attribute is used:** on a type, or on one of its members
 (a method, a property, a field, an event), declared or inherited (from its base classes and its interfaces). A type that
 carries such an attribute, or whose member does, considers the attribute's types as its own `[AlsoRegisterType]`. Cris
@@ -63,3 +71,4 @@ uses it: `[CommandHandler]` brings the `CrisDirectory`, so an App that has a han
 [[OptionalAlsoRegisterType&lt;T&gt;](OptionalAlsoRegisterTypeAttributes.cs)] is its optional form: "if I'm in, this
 type must also be in, but if it's not here I can live with that". It has the same forms; an excluded target is simply
 not added, and the target keeps its own optionality (an optional package stays optional until something requires it).
+A Poco compliant target that is added is registered like a required one.

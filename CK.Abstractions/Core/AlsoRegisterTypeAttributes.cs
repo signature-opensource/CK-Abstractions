@@ -12,12 +12,20 @@ namespace CK.Core;
 /// On an interface, it applies to the types that implement it: a Cris part brings the ambient values that its
 /// <c>[AmbientServiceValue]</c> properties need.
 /// </para>
+/// <para>
+/// A target that is a Poco compliant type (an enum, a record, a collection, a basic type...) is also registered in the
+/// Poco type system of the App (by CK.Poco.Engine): a type that no <see cref="IPoco"/> reaches is registered this way.
+/// </para>
+/// <para>
+/// This one can be specialized: a specialization is an <c>[AlsoRegisterType]</c> whose target is its <typeparamref name="T"/>
+/// (CK.TypeScript's <c>[RegisterTypeScriptType&lt;T&gt;]</c> adds the TypeScript settings of its type).
+/// </para>
 /// </summary>
 /// <typeparam name="T">The other type that must be considered.</typeparam>
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Interface | AttributeTargets.Struct|AttributeTargets.Enum,
                  AllowMultiple = true,
                  Inherited = false )]
-public sealed class AlsoRegisterTypeAttribute<T> : Attribute
+public class AlsoRegisterTypeAttribute<T> : Attribute
 {
 }
 

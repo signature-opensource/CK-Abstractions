@@ -39,7 +39,7 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         } );
 
         // Step 3: the twins of the records of this assembly. A record gets one when a Poco reaches it, when it has
-        // [GenerateImmutable] or when a RegisterPocoType attribute reaches it. Each twin is generated once.
+        // [GenerateImmutable] or when an [AlsoRegisterType] reaches it. Each twin is generated once.
         var forced = context.SyntaxProvider.ForAttributeWithMetadataName(
             "CK.Core.GenerateImmutableAttribute",
             predicate: static ( node, _ ) => node is StructDeclarationSyntax or RecordDeclarationSyntax,
@@ -79,7 +79,8 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
         return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
     }
 
-    // The records of this assembly that the RegisterPocoType attributes (and their specializations) of a type reach.
+    // The records of this assembly that the [AlsoRegisterType<...>] and [OptionalAlsoRegisterType<...>] (and their
+    // specializations) of a type reach: their targets are the generic arguments of the closed base attribute.
     static RecordSet GetRegisteredRecords( GeneratorSyntaxContext ctx, CancellationToken ct )
     {
         var wk = WellKnownSymbols.TryCreate( ctx.SemanticModel.Compilation );
@@ -91,20 +92,31 @@ public class ImmutablePocoGenerator : IIncrementalGenerator
             // The attributes of the other declarations of a partial type are handled with them.
             var syntax = a.ApplicationSyntaxReference;
             if( syntax == null || syntax.SyntaxTree != ctx.Node.SyntaxTree || !ctx.Node.Span.Contains( syntax.Span ) ) continue;
-            if( a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is ITypeSymbol t && IsRegisterPocoType( a.AttributeClass ) )
+            if( FindAlsoRegisterType( a.AttributeClass ) is { } also )
             {
-                CollectRecords( t, wk.Value, syntax.GetSyntax( ct ).GetLocation(), found, diagnostics, ct );
+                var location = syntax.GetSyntax( ct ).GetLocation();
+                foreach( var t in also.TypeArguments )
+                {
+                    CollectRecords( t, wk.Value, location, found, diagnostics, ct );
+                }
             }
         }
         return new RecordSet( found.Values.OrderBy( r => r.HintName ).ToImmutableArray(), diagnostics.ToImmutableArray() );
 
-        static bool IsRegisterPocoType( INamedTypeSymbol? c )
+        // The closed CK.Core.AlsoRegisterTypeAttribute<...> or OptionalAlsoRegisterTypeAttribute<...> of an attribute class
+        // (itself or a base class).
+        static INamedTypeSymbol? FindAlsoRegisterType( INamedTypeSymbol? c )
         {
             for( ; c != null; c = c.BaseType )
             {
-                if( c.ToDisplayString() == "CK.Core.RegisterPocoTypeAttribute" ) return true;
+                if( c.IsGenericType
+                    && c.Name is "AlsoRegisterTypeAttribute" or "OptionalAlsoRegisterTypeAttribute"
+                    && c.ContainingNamespace.ToDisplayString() == "CK.Core" )
+                {
+                    return c;
+                }
             }
-            return false;
+            return null;
         }
     }
 

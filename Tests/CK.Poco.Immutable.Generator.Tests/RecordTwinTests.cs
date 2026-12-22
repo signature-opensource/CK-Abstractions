@@ -123,18 +123,24 @@ public class RecordTwinTests
     }
 
     [Test]
-    public void a_record_registered_by_RegisterPocoType_gets_a_twin()
+    public void a_record_registered_by_AlsoRegisterType_gets_a_twin()
     {
         var (diagnostics, generated) = GeneratorTestHelper.Compile( """
             namespace TestApp;
             public record struct Registered( System.Collections.Generic.List<string> L );
-            [CK.Core.RegisterPocoType( typeof( Registered ) )] public partial interface IHost : CK.Core.IPoco { }
+            [CK.Core.AlsoRegisterType<Registered>] public partial interface IHost : CK.Core.IPoco { }
             public record struct Registered2( System.Collections.Generic.List<string> L );
-            [CK.Core.RegisterPocoType( typeof( Registered2 ) )] public class SomeClass { }
+            public record struct Registered3( System.Collections.Generic.List<string> L );
+            [CK.Core.AlsoRegisterType<int, Registered2>, CK.Core.OptionalAlsoRegisterType<Registered3>] public class SomeClass { }
+            public record struct Registered4( System.Collections.Generic.List<string> L );
+            public sealed class SpecializedAttribute<T> : CK.Core.AlsoRegisterTypeAttribute<T> { }
+            [Specialized<Registered4>] public class OtherClass { }
             """ );
         diagnostics.ShouldBeEmpty();
-        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered" ) );
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered" + System.Environment.NewLine ) );
         generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered2" ) );
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered3" ) );
+        generated.ShouldContain( s => s.Contains( "public readonly record struct ImmutableRegistered4" ) );
     }
 
     [Test]
