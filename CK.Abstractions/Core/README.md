@@ -72,3 +72,16 @@ uses it: `[CommandHandler]` brings the `CrisDirectory`, so an App that has a han
 type must also be in, but if it's not here I can live with that". It has the same forms; an excluded target is simply
 not added, and the target keeps its own optionality (an optional package stays optional until something requires it).
 A Poco compliant target that is added is registered like a required one.
+
+## ISpaceKindAttribute
+[ISpaceKindAttribute](ISpaceKindAttribute.cs) is the base of the space kinds: an interface that extends it, implemented by
+attribute classes, names a space; a type is in the space when one of its attributes implements it. A client feature
+declares the space of the types that interest it (`[PartyClientFeature( "TypeScript", Space = typeof( ITypeScriptSpaceKindAttribute ) )]`):
+the TypeScript packages and groups are in the TypeScript space because their attributes implement
+`ITypeScriptSpaceKindAttribute`. A space kind can extend another one (`INgAppSpaceKindAttribute` extends the TypeScript
+one): a type in several spaces needs all their features. A space is independent of the ResourceSpace: any type can be in
+one.
+
+A type of a space that strongly includes a type of another space (`[Requires]`, `[Children]`, `[Package]`,
+`[AlsoRegisterType]`) must be in that space too: a TypeScript package that requires an Angular package is an Angular
+package. The types in no space are free.
