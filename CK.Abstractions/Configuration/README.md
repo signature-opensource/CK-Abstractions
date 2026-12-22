@@ -22,7 +22,11 @@ A **configurable type** is a type that the configuration names and configures: i
 
 - **The types drive, the names configure.** The members of a set are given by types; the name is an alias of its type
   **in the configuration only**, for readability: it is never a reference (no relation names it, no export or import
-  uses it). A name is valid only when its type is a member of the configured set: it never brings its type in.
+  uses it). A name never brings its type in the App: it is valid only when its type is a member of the App. Below the
+  App, the engine of a level may make a declared configurable package a root of the set of its scope: the declared
+  features of a client (and their enabled options) are roots of the set of the client.
+- **A space** (`IConfigurableTypeAttribute.Space`, see [`ISpaceKindAttribute`](../Core/ISpaceKindAttribute.cs)): a
+  client feature declares the space of the types that it handles; a client has the types of a space through it.
 - **A name** is an identifier (letters, digits and dots, starting with a letter), compared case insensitively and unique
   in its scope. A type has at most one configurable type attribute.
 
