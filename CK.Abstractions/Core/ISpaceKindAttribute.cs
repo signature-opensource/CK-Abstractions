@@ -11,6 +11,11 @@ namespace CK.Core;
 /// is a TypeScript type): a type in several spaces needs the features of all of them.
 /// </para>
 /// <para>
+/// A space kind is a pure marker: it extends only this interface or other space kinds. An interface that extends another
+/// one too (CK.TypeScript's <c>ITypeScriptGroupOrPackageAttribute</c>, an <c>IEngineAttribute</c> that extends the
+/// TypeScript space kind) is not a space kind: the attributes that implement it are in the spaces that it extends.
+/// </para>
+/// <para>
 /// A space kind is carried by attributes only, never implemented by a type: the attributes of the engine are not
 /// inherited, each type states its own spaces.
 /// </para>
