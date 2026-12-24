@@ -21,6 +21,10 @@ namespace CK.Core;
 /// <see cref="CompileAttribute"/> or <see cref="RunAttribute"/>.
 /// </para>
 /// <para>
+/// By convention, a model is decorated with <see cref="ConfigurationModelAttribute"/>: it holds the options of the model (how
+/// the <c>"Defaults"</c> above its section complete it).
+/// </para>
+/// <para>
 /// <see cref="Validate(IConfigurationValidationContext)"/> is optional: it validates what the types can't say. A model
 /// that can be specialized declares it <c>public virtual</c>, and an override calls the base one.
 /// </para>

@@ -150,14 +150,35 @@ both, and the property is no key.
 
 `"Defaults"` is a reserved key at any level of a configuration: a bag of values for the sections below it, pulled by
 their readers. A key of a section that the section doesn't have is looked up in the `"Defaults"` of its ancestors, the
-nearest first (CK.ConfigurationReader reads the models this way, with the rules of each kind of property). A property
-that is the identity or the structure of its section, or a setting that each section must write, opts out with
-[`[ConfigurationNoDefaults]`](ConfigurationNoDefaultsAttribute.cs): a value in a `"Defaults"` is then an error. A
+nearest first (CK.ConfigurationReader reads the models this way, with the rules of each kind of property). A
 `"Defaults"` has no model: the readers check what they pull, and a value that nobody pulls is reported once.
+
+A model chooses its [`DefaultsMode`](../ConfigurationModel/DefaultsMode.cs) with
+[`[ConfigurationModel]`](../ConfigurationModel/ConfigurationModelAttribute.cs), and a property that differs from its model
+with [`[ConfigurationDefaults]`](ConfigurationDefaultsAttribute.cs):
+
+| `DefaultsMode` | |
+|---|---|
+| `MergeKeyByKey` | The default: the `"Defaults"` complete the section key by key. |
+| `Nearest` | The nearest level that has the section gives all of it. For keys that make sense together only (a set and its exclusions). |
+| `None` | The own section only: a value in a `"Defaults"` is an error. For an identity, a structure, a setting that each section must write (a security setting). |
+
+```csharp
+[ConfigurationModel( Defaults = DefaultsMode.None )]
+public sealed class KeyManagementConfiguration : IConfigurationModel
+{
+    public string? RecoveryPublicKey { get; init; }
+
+    [ConfigurationDefaults( DefaultsMode.MergeKeyByKey )]
+    public TimeSpan? MaxClockOffset { get; init; }
+}
+```
 
 ## The configuration models
 
-A **configuration model** is a concrete class that implements [`IConfigurationModel`](../ConfigurationModel/IConfigurationModel.cs):
+A **configuration model** is a concrete class that implements [`IConfigurationModel`](../ConfigurationModel/IConfigurationModel.cs),
+its only marker, and that is decorated by convention with `[ConfigurationModel]` (empty most of the time: it holds the options
+of the model). A configurable real object and a configurable singleton already have their own attribute. In a model,
 its public settable properties, declared or inherited, are the keys of its section. A configurable type has one
 configuration: the type itself when it is a model (a configurable real object, a configurable singleton), otherwise the
 parameter of its public constructor whose type is a model (at most one). The generated code gives the owner its model,
@@ -204,7 +225,8 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[Compile]`, `[Init]`, `[Run]` | The level of a property of a model (a `ConfigurationLevelAttribute`): when its value can be set. A `"$LOCK"` lowers it. |
 | `[ConfigurationSectionKinds]` | The section kinds of a model: the property that receives the keys it doesn't describe (its slots), the sections of the configurable types whose parent section kind is one of them. |
 | `[ConfigurationEntries]` | The entries of a model: the property that receives the keys it doesn't describe, each one an instance of the model of its dictionary. |
-| `[ConfigurationNoDefaults]` | A property of a model read on its own section only: a value in a `"Defaults"` above it is an error. |
+| `[ConfigurationModel]` | The options of a model: how the `"Defaults"` above its section complete it (`DefaultsMode`). |
+| `[ConfigurationDefaults]` | The `DefaultsMode` of a property, when it is not the one of its model. |
 | `[ConfigurationTypeNames]` | A list of strings of a model that holds type names (`"Acme.IOrderCommand, Acme"`, `"*, Acme"`): a string is one entry, never split on its commas; the tools know its items are type names. |
 | `[ConfigurationRequired]` | A property of a model required in the configuration, like a C# `required` one, without the C# rule on its creation: for a model that the engine creates before it receives its values (a configurable real object). |
 | `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a section kind (the kinds that the builder contributors declare). |
