@@ -229,6 +229,7 @@ They describe the configuration of a configurable type, for the builder and the 
 | `[ConfigurationDefaults]` | The `DefaultsMode` of a property, when it is not the one of its model. |
 | `[ConfigurationTypeNames]` | A list of strings of a model that holds type names (`"Acme.IOrderCommand, Acme"`, `"*, Acme"`): a string is one entry, never split on its commas; the tools know its items are type names. |
 | `[ConfigurationRequired]` | A property of a model required in the configuration, like a C# `required` one, without the C# rule on its creation: for a model that the engine creates before it receives its values (a configurable real object). |
+| `[ConfigurationBuildOutput]` | A `[Compile]` property of a model that the build writes, never the configuration: the build refuses a configuration that writes it, the tools don't show it. |
 | `[ConfigurationLock]` | A restriction by where a section is: a value of the section of a configurable package, locked at a level (with an optional value) in every anchor of a section kind (the kinds that the builder contributors declare). |
 | `[ConfigurationDevDefault]` | The template of the development default of a secret (a `ConfigurationSecretValue` property): the builder of the development writes it for a handle that has none. |
 | `[ConfigurationPerDeployment]` | A value that each deployment writes itself: a property of a model, or by where it is (a path that starts with a section kind) on a configurable package or, for the anchors themselves, on an assembly. |
